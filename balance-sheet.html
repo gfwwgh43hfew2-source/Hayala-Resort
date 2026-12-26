@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الميزانية والأصول | منتجع حياله</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#121821;--mute:#6d7883;--line:#e3e0d8;--bg:#f6f4ef;--card:#fff;--acc:#7a5312;--soft:#fbefd2;--bad:#a8432a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Tajawal,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:26px}a{color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:700}button.on,button.main{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#f3f1ec}tfoot td{font-weight:800;border-top:2px solid var(--ink)}td.n{font-variant-numeric:tabular-nums}
+.warn{color:var(--bad)}#msg{min-height:22px;margin:8px 0;font-weight:700}
+@media print{.bar,a{display:none}}
+</style></head><body><main>
+<a href="index.html">العودة للرئيسية</a>
+<h1>الميزانية العمومية والأصول</h1>
+<div class="bar"><label>من<input type="date" id="from"></label><label>حتى<input type="date" id="to"></label><button class="main" id="show">عرض</button><button onclick="print()">طباعة</button></div>
+<div id="msg" role="status" class="warn"></div>
+<h2>الميزانية العمومية</h2><div class="wrap"><table id="bs"></table></div>
+<h2>قائمة الدخل</h2><div class="wrap"><table id="is"></table></div>
+<h2>جرد الأصول والإهلاك</h2>
+<div class="bar"><label>اسم الأصل<input id="name"></label><label>العدد<input id="qty" type="number" value="1" style="width:80px"></label><label>التكلفة الإجمالية<input id="cost" type="number"></label><label>تاريخ الشراء<input id="pd" type="date"></label><label>العمر بالسنين (0 بدون إهلاك)<input id="life" type="number" value="5"></label>
+<label>مصدر الشراء<select id="fund"><option value="capital">مملوك من قبل (رأس مال)</option><option value="bank">من البنك ولم يسجل كمصروف</option></select></label><button class="main" id="add">إضافة أصل</button></div>
+<div class="wrap"><table id="as"></table></div>
+</main>
+<script>
+var db=supabase.createClient('https://zwuvcblrrrriuylajvba.supabase.co','sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa');
+var $=function(i){return document.getElementById(i)};
+function num(v){return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function row(a,v,b){return '<tr'+(b?' style="font-weight:800"':'')+'><td>'+esc(a)+'</td><td class="n">'+(v===''?'':num(v))+'</td></tr>'}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function load(){
+ $('msg').textContent='';
+ var r=await db.rpc('fin_report',{p_from:$('from').value,p_to:$('to').value});
+ if(r.error){$('msg').textContent=r.error.message;return}
+ var A=r.data.accounts,g=function(p){return A.filter(function(a){return a.account.indexOf(p)===0}).reduce(function(s,a){return s+ +a.closing},0)};
+ var due=0,adv=0;r.data.parties.forEach(function(p){if(p.closing>0)due+=+p.closing;else adv-=+p.closing});
+ var bank=g('1000'),fa=g('1500'),dep=-g('1590'),abz=-g('2100'),cap=-g('3100'),ret=-g('3200'),prof=-(g('4')+g('5'));
+ var assets=bank+due+fa-dep,liab=adv+abz,eq=cap+ret+prof;
+ $('bs').innerHTML=row('الأصول المتداولة','',1)+row('البنك الأهلي',bank)+row('مستحقات على العملاء',due)+row('الأصول غير المتداولة','',1)+row('الأصول الثابتة بالتكلفة',fa)+row('يطرح مجمع الإهلاك',-dep)+row('إجمالي الأصول',assets,1)
+  +row('الالتزامات','',1)+row('دفعات مقدمة من العملاء',adv)+row('المستحق لأبو زيد (السالب يعني سحب زيادة)',abz)+row('إجمالي الالتزامات',liab,1)
+  +row('حقوق الملكية','',1)+row('رأس المال',cap)+row('الأرباح المرحلة',ret)+row('ربح الفترة',prof)+row('إجمالي حقوق الملكية',eq,1)+row('إجمالي الالتزامات وحقوق الملكية',liab+eq,1);
+ $('is').innerHTML=A.filter(function(a){return /^[45]/.test(a.account)&&+a.closing}).map(function(a){return row(a.account.slice(5),a.account[0]==='4'?-a.closing:+a.closing)}).join('')+row('صافي الربح',prof,1);
+}
+async function assets(){
+ var r=await db.from('fin_assets').select('*').order('purchase_date');if(r.error){$('msg').textContent=r.error.message;return}
+ var to=new Date($('to').value);
+ $('as').innerHTML='<tr><th>الأصل</th><th>العدد</th><th>تاريخ الشراء</th><th>التكلفة</th><th>الإهلاك الشهري</th><th>مجمع الإهلاك</th><th>القيمة الدفترية</th><th></th></tr>'+(r.data.map(function(a){
+  var p=new Date(a.purchase_date),n=a.life_years*12,end=new Date(to.getTime()+864e5),m=Math.max(0,Math.min(n,(end.getUTCFullYear()-p.getUTCFullYear())*12+end.getUTCMonth()-p.getUTCMonth())),d=n?a.cost*m/n:0;
+  return '<tr><td>'+esc(a.name)+'</td><td>'+a.qty+'</td><td>'+a.purchase_date+'</td><td>'+num(a.cost)+'</td><td>'+num(n?a.cost/n:0)+'</td><td>'+num(d)+'</td><td>'+num(a.cost-d)+'</td><td><button data-id="'+a.id+'">حذف</button></td></tr>'}).join('')||'<tr><td colspan="8">لم تتم إضافة أصول بعد. أضف أول أصل من الخانات بالأعلى.</td></tr>');
+}
+function all(){load();assets()}
+$('show').onclick=all;
+$('add').onclick=async function(){
+ var r=await db.from('fin_assets').insert({name:$('name').value.trim()||null,qty:+$('qty').value,cost:+$('cost').value,purchase_date:$('pd').value||null,life_years:+$('life').value,funding:$('fund').value});
+ if(r.error){$('msg').textContent='لم يتم الحفظ. تأكد من الاسم والتكلفة والتاريخ. '+r.error.message;return}
+ $('name').value=$('cost').value='';all()};
+$('as').onclick=async function(e){var b=e.target;if(!b.dataset.id)return;if(b.textContent==='حذف'){b.textContent='تأكيد الحذف';return}
+ var r=await db.from('fin_assets').delete().eq('id',b.dataset.id);if(r.error)$('msg').textContent=r.error.message;else all()};
+(async function(){
+ var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');
+ var n=new Date();$('from').value=n.getFullYear()+'-01-01';$('to').value=iso(n);all()})();
+</script><script src="pwa.js"></script>
+</body></html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>إقفال الفترات المالية | منتجع حياله</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#121821;--mute:#6d7883;--line:#e3e0d8;--bg:#f6f4ef;--card:#fff;--acc:#7a5312;--soft:#fbefd2;--bad:#a8432a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Tajawal,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:26px}a{color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:700}button.on,button.main{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#f3f1ec}tfoot td{font-weight:800;border-top:2px solid var(--ink)}td.n{font-variant-numeric:tabular-nums}
+.warn{color:var(--bad)}#msg{min-height:22px;margin:8px 0;font-weight:700}
+@media print{.bar,a{display:none}}
+</style></head><body><main>
+<a href="index.html">العودة للرئيسية</a>
+<h1>إقفال وترحيل وترصيد الفترات المالية</h1>
+<div id="state"></div>
+<div class="bar">
+ <label>من<input type="date" id="from"></label><label>إلى<input type="date" id="to"></label>
+ <label>احتساب الإيراد حسب<select id="basis"><option value="check_in">تاريخ الدخول</option><option value="invoice_date">تاريخ الفاتورة</option></select></label>
+ <label>عمولة أبو زيد %<input type="number" id="rate" value="20" min="0" max="100" style="width:90px"></label>
+ <button class="main" id="show">ترصيد الفترة</button><button id="csv">تصدير CSV</button><button onclick="print()">طباعة</button>
+ <button id="close" hidden>إقفال وترحيل</button>
+</div>
+<div id="confirm" class="bar" hidden><span id="ctext"></span><button class="main" id="yes">تأكيد الإقفال</button><button id="no">إلغاء</button></div>
+<div id="msg" role="status"></div><div id="warn" class="warn"></div>
+<div class="bar" id="tabs"><button data-t="trial" class="on">ميزان المراجعة</button><button data-t="parties">أرصدة العملاء</button><button data-t="ledger">دفتر الأستاذ</button><button data-t="periods">الفترات المقفلة</button>
+ <select id="acc" hidden></select></div>
+<div class="wrap"><table id="tbl"></table></div>
+</main>
+<script>
+var db=supabase.createClient('https://zwuvcblrrrriuylajvba.supabase.co','sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa');
+var $=function(i){return document.getElementById(i)},R=null,tab='trial',rows=[];
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function num(v){return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function bal(v){return Math.abs(v)<0.005?'0.00':num(Math.abs(v))+(v>0?' مدين':' دائن')}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function say(t,bad){$('msg').textContent=t;$('msg').className=bad?'warn':''}
+async function load(){
+ say('جاري الترصيد…');$('confirm').hidden=true;
+ var r=await db.rpc('fin_report',{p_from:$('from').value,p_to:$('to').value,p_basis:$('basis').value,p_rate:+$('rate').value});
+ if(r.error){R=null;$('tbl').innerHTML='';$('close').hidden=true;return say(r.error.message,true)}
+ R=r.data;say('');$('basis').value=R.basis;$('basis').disabled=!!R.locked_to;
+ $('state').textContent=(R.locked_to?'مقفل حتى '+R.locked_to+'. ':'لا توجد فترات مقفلة. ')+'الإقفال القادم يبدأ من '+R.next_from+'.';
+ $('close').hidden=!['admin','accountant'].includes(R.role);
+ $('warn').innerHTML=R.warnings.map(function(w){return '<div>تنبيه: '+esc(w)+'</div>'}).join('');
+ $('acc').innerHTML=R.accounts.map(function(a){return '<option>'+esc(a.account)+'</option>'}).join('');
+ draw();
+}
+function draw(){
+ if(!R)return;var head,foot=null;$('acc').hidden=tab!=='ledger';
+ if(tab==='trial'||tab==='parties'){
+  var list=tab==='trial'?R.accounts:R.parties,t=[0,0,0,0,0],net=0;
+  head=[tab==='trial'?'الحساب':'العميل','رصيد افتتاحي','مدين','دائن','الرصيد الختامي','المرحَّل للفترة التالية'];
+  list.forEach(function(a){if(tab==='trial'&&/^[45]/.test(a.account))net-=a.closing});
+  var all=list.slice();
+  if(tab==='trial'&&!all.some(function(a){return a.account.indexOf('3200')===0})){all.push({account:'3200 الأرباح المرحلة',opening:0,debit:0,credit:0,closing:0});all.sort(function(a,b){return a.account.localeCompare(b.account)})}
+  rows=all.map(function(a){var name=a.account||a.party,c=+a.closing;
+   var carry=tab!=='trial'?c:/^[45]/.test(name)?0:name.indexOf('3200')===0?c-net:c;
+   t[0]+=+a.opening;t[1]+=+a.debit;t[2]+=+a.credit;t[3]+=c;t[4]+=carry;
+   return[name,bal(+a.opening),num(a.debit),num(a.credit),bal(c),bal(carry)]});
+  foot=['الإجمالي',bal(t[0]),num(t[1]),num(t[2]),bal(t[3]),bal(t[4])];
+  if(tab==='trial')say((net>=0?'صافي ربح الفترة: ':'صافي خسارة الفترة: ')+num(Math.abs(net)));
+ }else if(tab==='ledger'){
+  var a=$('acc').value,o=R.accounts.find(function(x){return x.account===a}),run=o?+o.opening:0;
+  head=['التاريخ','البيان','المرجع','العميل','مدين','دائن','الرصيد'];
+  rows=[['','رصيد افتتاحي','','','','',bal(run)]].concat(R.lines.filter(function(l){return l.account===a}).map(function(l){run+=l.debit-l.credit;return[l.d,l.memo,l.ref,l.party,num(l.debit),num(l.credit),bal(run)]}));
+ }else{
+  head=['من','إلى','الحالة','صافي الربح','تاريخ الإقفال',''];
+  var last=R.periods.find(function(p){return p.status==='closed'});
+  rows=R.periods.map(function(p){return[p.date_from,p.date_to,p.status==='closed'?'مقفلة':'أعيد فتحها: '+p.reopen_reason,num(p.net_profit),p.closed_at.slice(0,10),R.role==='admin'&&last&&p.id===last.id?{re:p.id}:'']});
+ }
+ var cell=function(c){return '<td class="n">'+(c&&c.re?'<button data-re="'+c.re+'">إعادة فتح</button>':esc(c))+'</td>'};
+ var tr=function(r){return '<tr>'+r.map(cell).join('')+'</tr>'};
+ rows.head=head;rows.foot=foot;
+ $('tbl').innerHTML='<thead><tr>'+head.map(function(h){return '<th>'+h+'</th>'}).join('')+'</tr></thead><tbody>'+(rows.map(tr).join('')||'<tr><td>لا توجد بيانات</td></tr>')+'</tbody>'+(foot?'<tfoot>'+tr(foot)+'</tfoot>':'');
+}
+$('show').onclick=load;$('acc').onchange=draw;
+$('tabs').onclick=function(e){var b=e.target.closest('button');if(!b)return;tab=b.dataset.t;this.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x===b)});say('');draw()};
+$('close').onclick=async function(){
+ $('from').value=R.next_from;if($('to').value<R.next_from)return say('اختر تاريخ نهاية بعد '+R.next_from,true);
+ await load();if(!R)return;
+ $('ctext').textContent='إقفال الفترة من '+R.next_from+' إلى '+$('to').value+'؟ ستُمنع أي إضافة أو تعديل أو حذف داخلها.';$('confirm').hidden=false};
+$('no').onclick=function(){$('confirm').hidden=true};
+$('yes').onclick=async function(){this.disabled=true;var r=await db.rpc('fin_close',{p_to:$('to').value,p_basis:$('basis').value,p_rate:+$('rate').value});this.disabled=false;
+ if(r.error)return say(r.error.message,true);await load();say('تم الإقفال والترحيل')};
+['from','to','basis','rate'].forEach(function(i){$(i).onchange=function(){$('confirm').hidden=true;$('close').hidden=true}});
+$('tbl').onclick=async function(e){var id=e.target.dataset.re;if(!id)return;var b=e.target;
+ if(!b.previousSibling){b.insertAdjacentHTML('beforebegin','<input placeholder="سبب إعادة الفتح">');return}
+ var r=await db.rpc('fin_reopen',{p_id:+id,p_reason:b.previousSibling.value});if(r.error)return say(r.error.message,true);await load();say('أعيد فتح الفترة')};
+$('csv').onclick=function(){if(!R)return;var all=[rows.head].concat(rows,rows.foot?[rows.foot]:[]);
+ var s=all.map(function(r){return r.map(function(c){c=c&&c.re?'':String(c==null?'':c);if(/^[=+\-@]/.test(c))c="'"+c;return '"'+c.replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));a.download=tab+'_'+$('from').value+'_'+$('to').value+'.csv';a.click()};
+(async function(){
+ var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');
+ var n=new Date();$('from').value=iso(new Date(n.getFullYear(),n.getMonth()-1,1));$('to').value=iso(new Date(n.getFullYear(),n.getMonth(),0));load();
+})();
+</script><script src="pwa.js"></script>
+</body></html>

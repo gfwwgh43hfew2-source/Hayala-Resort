@@ -13,7 +13,10 @@
         { sep: true },
         { href: 'reports-bookings.html',  key: 'reports-bookings.html',  icon: 'fa-file-alt',            text: 'تقارير الحجوزات' },
         { href: 'reports-financial.html', key: 'reports-financial.html', icon: 'fa-file-invoice-dollar', text: 'التقارير المالية' },
-        { href: 'analytics.html',         key: 'analytics.html',         icon: 'fa-chart-pie',           text: 'تحليلات' }
+        { href: 'analytics.html',         key: 'analytics.html',         icon: 'fa-chart-pie',           text: 'تحليلات' },
+        { href: 'balance-sheet.html',     key: 'balance-sheet.html',     icon: 'fa-scale-balanced',      text: 'الميزانية والأصول' },
+        { href: 'bank-accounts.html',     key: 'bank-accounts.html',     icon: 'fa-building-columns',    text: 'الحسابات البنكية' },
+        { href: 'period-closing.html',    key: 'period-closing.html',    icon: 'fa-lock',                text: 'إقفال الفترات المالية' }
     ];
     var REPORT_PAGES = ['reports-detailed.html', 'reports-bookings.html', 'reports-financial.html', 'analytics.html'];
     var DEFAULT_TAB = 'summary';

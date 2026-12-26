@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الحسابات البنكية | منتجع حياله</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#121821;--mute:#6d7883;--line:#e3e0d8;--bg:#f6f4ef;--card:#fff;--acc:#7a5312;--soft:#fbefd2;--bad:#a8432a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Tajawal,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:26px}a{color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:700}button.on,button.main{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#f3f1ec}tfoot td{font-weight:800;border-top:2px solid var(--ink)}td.n{font-variant-numeric:tabular-nums}
+.warn{color:var(--bad)}#msg{min-height:22px;margin:8px 0;font-weight:700}
+@media print{.bar,a{display:none}}
+</style></head><body><main>
+<a href="index.html">العودة للرئيسية</a>
+<h1>الحسابات البنكية</h1>
+<div class="bar"><div><h2 style="margin:0">البنك الأهلي</h2>المبلغ المفروض يكون موجود<div id="bal" style="font-size:34px;font-weight:800">…</div></div></div>
+<div class="bar"><label>الرصيد الفعلي في البنك<input type="number" id="real" step="0.01"></label><div id="diff" role="status"></div></div>
+<div class="wrap"><table><thead><tr><th>التاريخ</th><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد</th></tr></thead><tbody id="rows"></tbody></table></div>
+</main>
+<script>
+var db=supabase.createClient('https://zwuvcblrrrriuylajvba.supabase.co','sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa'),total=null;
+var $=function(i){return document.getElementById(i)};
+function num(v){return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+$('real').oninput=function(){if(total===null||this.value===''){$('diff').textContent='';return}
+ var d=Math.round((this.value-total)*100)/100;$('diff').textContent=d===0?'مطابق':(d>0?'البنك فيه زيادة ':'البنك ناقص ')+num(Math.abs(d))};
+(async function(){
+ var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');
+ var n=new Date(),today=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')+'-'+String(n.getDate()).padStart(2,'0');
+ var r=await db.rpc('fin_report',{p_from:'2000-01-01',p_to:today});
+ if(r.error){$('bal').textContent=r.error.message;return}
+ var run=0,out=r.data.lines.filter(function(l){return l.account==='1000 البنك الأهلي'}).map(function(l){run+=l.debit-l.credit;
+  return '<tr><td>'+l.d+'</td><td>'+esc(l.memo)+(l.ref?' '+esc(l.ref):'')+'</td><td>'+(+l.debit?num(l.debit):'')+'</td><td>'+(+l.credit?num(l.credit):'')+'</td><td>'+num(run)+'</td></tr>'});
+ total=Math.round(run*100)/100;$('bal').textContent=num(total);$('rows').innerHTML=out.reverse().join('');
+})();
+</script><script src="pwa.js"></script>
+</body></html>
