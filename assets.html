@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الأصول | منتجع حياله</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#121821;--mute:#6d7883;--line:#e3e0d8;--bg:#f6f4ef;--card:#fff;--acc:#7a5312;--soft:#fbefd2;--bad:#a8432a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Tajawal,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:26px}a{color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:700}button.on,button.main{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#f3f1ec}tfoot td{font-weight:800;border-top:2px solid var(--ink)}td.n{font-variant-numeric:tabular-nums}
+.warn{color:var(--bad)}#msg{min-height:22px;margin:8px 0;font-weight:700}
+@media print{.bar,a{display:none}}
+</style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="app-theme.css?v=5"></head><body><main>
+<a href="index.html">العودة للرئيسية</a>
+<h1>أصول المنتجع</h1>
+<p>أضف كل أصل في سطر: المباني، الأثاث، المكيفات، الأجهزة، السيارات، الأرض (عمرها 0). لا تضف شيئاً سبق تسجيله في المصروفات.</p>
+<div id="msg" role="status" class="warn"></div>
+
+<div class="bar"><label>اسم الأصل<input id="name"></label><label>العدد<input id="qty" type="number" value="1" style="width:80px"></label><label>التكلفة الإجمالية<input id="cost" type="number"></label><label>تاريخ الشراء<input id="pd" type="date"></label><label>العمر بالسنين (0 بدون إهلاك)<input id="life" type="number" value="5"></label>
+<label>مصدر الشراء<select id="fund"><option value="capital">مملوك من قبل (رأس مال)</option><option value="bank">من البنك ولم يسجل كمصروف</option></select></label><button class="main" id="add">إضافة أصل</button></div>
+<div class="wrap"><table id="as"></table></div>
+</main>
+<script>
+var db=supabase.createClient('https://zwuvcblrrrriuylajvba.supabase.co','sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa');
+var $=function(i){return document.getElementById(i)};
+function num(v){return Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+async function assets(){
+ var r=await db.from('fin_assets').select('*').order('purchase_date');if(r.error){$('msg').textContent=r.error.message;return}
+ var to=new Date(iso(new Date()));
+ $('as').innerHTML='<tr><th>الأصل</th><th>العدد</th><th>تاريخ الشراء</th><th>التكلفة</th><th>الإهلاك الشهري</th><th>مجمع الإهلاك</th><th>القيمة الدفترية</th><th></th></tr>'+(r.data.map(function(a){
+  var p=new Date(a.purchase_date),n=a.life_years*12,end=new Date(to.getTime()+864e5),m=Math.max(0,Math.min(n,(end.getUTCFullYear()-p.getUTCFullYear())*12+end.getUTCMonth()-p.getUTCMonth())),d=n?a.cost*m/n:0;
+  return '<tr><td>'+esc(a.name)+'</td><td>'+a.qty+'</td><td>'+a.purchase_date+'</td><td>'+num(a.cost)+'</td><td>'+num(n?a.cost/n:0)+'</td><td>'+num(d)+'</td><td>'+num(a.cost-d)+'</td><td><button data-id="'+a.id+'">حذف</button></td></tr>'}).join('')||'<tr><td colspan="8">لم تتم إضافة أصول بعد. أضف أول أصل من الخانات بالأعلى.</td></tr>');
+}
+$('add').onclick=async function(){
+ var r=await db.from('fin_assets').insert({name:$('name').value.trim()||null,qty:+$('qty').value,cost:+$('cost').value,purchase_date:$('pd').value||null,life_years:+$('life').value,funding:$('fund').value});
+ if(r.error){$('msg').textContent='لم يتم الحفظ. تأكد من الاسم والتكلفة والتاريخ. '+r.error.message;return}
+ $('name').value=$('cost').value='';$('msg').textContent='تمت إضافة الأصل';assets()};
+$('as').onclick=async function(e){var b=e.target;if(!b.dataset.id)return;if(b.textContent==='حذف'){b.textContent='تأكيد الحذف';return}
+ var r=await db.from('fin_assets').delete().eq('id',b.dataset.id);if(r.error)$('msg').textContent=r.error.message;else assets()};
+(async function(){var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');assets()})();
+</script><script src="pwa.js"></script><script src="app-shell.js?v=5"></script></body></html>

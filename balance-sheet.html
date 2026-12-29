@@ -17,7 +17,7 @@ table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:9px 1
 th{background:#f3f1ec}tfoot td{font-weight:800;border-top:2px solid var(--ink)}td.n{font-variant-numeric:tabular-nums}
 .warn{color:var(--bad)}#msg{min-height:22px;margin:8px 0;font-weight:700}
 @media print{.bar,a{display:none}}
-</style></head><body><main>
+</style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="app-theme.css?v=5"></head><body><main>
 <a href="index.html">العودة للرئيسية</a>
 <h1>الميزانية العمومية والأصول</h1>
 <div class="bar"><label>من<input type="date" id="from"></label><label>حتى<input type="date" id="to"></label><button class="main" id="show">عرض</button><button onclick="print()">طباعة</button></div>
@@ -42,10 +42,10 @@ async function load(){
  if(r.error){$('msg').textContent=r.error.message;return}
  var A=r.data.accounts,g=function(p){return A.filter(function(a){return a.account.indexOf(p)===0}).reduce(function(s,a){return s+ +a.closing},0)};
  var due=0,adv=0;r.data.parties.forEach(function(p){if(p.closing>0)due+=+p.closing;else adv-=+p.closing});
- var bank=g('1000'),fa=g('1500'),dep=-g('1590'),abz=-g('2100'),cap=-g('3100'),ret=-g('3200'),prof=-(g('4')+g('5'));
- var assets=bank+due+fa-dep,liab=adv+abz,eq=cap+ret+prof;
+ var bank=g('1000'),fa=g('1500'),dep=-g('1590'),abz=-g('2100'),sal=-g('2200'),cap=-g('3100'),ret=-g('3200'),prof=-(g('4')+g('5'));
+ var assets=bank+due+fa-dep,liab=adv+abz+sal,eq=cap+ret+prof;
  $('bs').innerHTML=row('الأصول المتداولة','',1)+row('البنك الأهلي',bank)+row('مستحقات على العملاء',due)+row('الأصول غير المتداولة','',1)+row('الأصول الثابتة بالتكلفة',fa)+row('يطرح مجمع الإهلاك',-dep)+row('إجمالي الأصول',assets,1)
-  +row('الالتزامات','',1)+row('دفعات مقدمة من العملاء',adv)+row('المستحق لأبو زيد (السالب يعني سحب زيادة)',abz)+row('إجمالي الالتزامات',liab,1)
+  +row('الالتزامات','',1)+row('دفعات مقدمة من العملاء',adv)+row('المستحق لأبو زيد (السالب يعني سحب زيادة)',abz)+row('رواتب مستحقة للعمال (السالب يعني سلف)',sal)+row('إجمالي الالتزامات',liab,1)
   +row('حقوق الملكية','',1)+row('رأس المال',cap)+row('الأرباح المرحلة',ret)+row('ربح الفترة',prof)+row('إجمالي حقوق الملكية',eq,1)+row('إجمالي الالتزامات وحقوق الملكية',liab+eq,1);
  $('is').innerHTML=A.filter(function(a){return /^[45]/.test(a.account)&&+a.closing}).map(function(a){return row(a.account.slice(5),a.account[0]==='4'?-a.closing:+a.closing)}).join('')+row('صافي الربح',prof,1);
 }
@@ -68,4 +68,4 @@ $('as').onclick=async function(e){var b=e.target;if(!b.dataset.id)return;if(b.te
  var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');
  var n=new Date();$('from').value=n.getFullYear()+'-01-01';$('to').value=iso(n);all()})();
 </script><script src="pwa.js"></script>
-</body></html>
+<script src="app-shell.js?v=5"></script></body></html>

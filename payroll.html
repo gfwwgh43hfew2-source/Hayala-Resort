@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رواتب العمال | منتجع حياله</title>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--ink:#121821;--mute:#6d7883;--line:#e3e0d8;--bg:#f6f4ef;--card:#fff;--acc:#7a5312;--soft:#fbefd2;--bad:#a8432a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:500 15px Tajawal,sans-serif}
+main{max-width:1100px;margin:auto;padding:16px}h1{font-size:26px}a{color:var(--acc)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff}
+button{cursor:pointer;font-weight:700}button.on,button.main{background:var(--soft);color:var(--acc);border-color:var(--acc)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:right}
+th{background:#f3f1ec}tfoot td{font-weight:800;border-top:2px solid var(--ink)}td.n{font-variant-numeric:tabular-nums}
+.warn{color:var(--bad)}#msg{min-height:22px;margin:8px 0;font-weight:700}
+@media print{.bar,a{display:none}}
+</style><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="app-theme.css?v=5"></head><body><main>
+<a href="index.html">العودة للرئيسية</a>
+<h1>رواتب العمال</h1>
+<div id="msg" role="status" class="warn"></div>
+<div class="wrap"><table id="tbl"></table></div>
+<h2>صرف راتب أو سلفة</h2>
+<div class="bar"><label>العامل<select id="pe"></select></label><label>النوع<select id="pt"><option>راتب</option><option>سلفة</option></select></label><label>المبلغ<input type="number" id="pa" min="1"></label><label>التاريخ<input type="date" id="pd"></label><button class="main" id="pay">تسجيل الصرف</button></div>
+<h2>إضافة عامل أو تغيير راتبه</h2>
+<div class="bar"><label>العامل<select id="ee"></select></label><label id="nl">الاسم<input id="en"></label><label>الراتب الشهري<input type="number" id="es" min="1"></label><label>من شهر<input type="month" id="em"></label><button class="main" id="save">حفظ</button></div>
+</main>
+<script>
+var db=supabase.createClient('https://zwuvcblrrrriuylajvba.supabase.co','sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa'),E=[];
+var $=function(i){return document.getElementById(i)};
+function num(v){return Number(v).toLocaleString('en-US',{maximumFractionDigits:2})}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function p2(n){return String(n).padStart(2,'0')}
+var now=new Date(),today=now.getFullYear()+'-'+p2(now.getMonth()+1)+'-'+p2(now.getDate());
+function salaryAt(e,m){var v=0;e.employee_salaries.slice().sort(function(a,b){return a.from_month.localeCompare(b.from_month)}).forEach(function(s){if(s.from_month<=m)v=+s.salary});return v}
+function accrued(e){var t=0,d=new Date(e.start_month+'T12:00:00');
+ for(;;){var y=d.getFullYear(),mo=d.getMonth(),m=y+'-'+p2(mo+1)+'-01',end=y+'-'+p2(mo+1)+'-'+p2(new Date(y,mo+1,0).getDate());
+  if(end>today||(e.end_month&&m>e.end_month))return t;t+=salaryAt(e,m);d=new Date(y,mo+1,1,12)}}
+async function load(){
+ var r=await db.from('employees').select('*,employee_salaries(*),expenses(total,date)').order('name');
+ if(r.error){$('msg').textContent=r.error.message;return}
+ E=r.data;var all=0;
+ $('tbl').innerHTML='<tr><th>العامل</th><th>الراتب</th><th>من شهر</th><th>المستحق</th><th>المصروف له</th><th>الرصيد</th><th></th></tr>'+(E.map(function(e){
+  var a=accrued(e),p=e.expenses.reduce(function(s,x){return s+ +x.total},0),b=a-p;if(b>0)all+=b;
+  return '<tr><td>'+esc(e.name)+(e.end_month?' (متوقف)':'')+'</td><td>'+num(salaryAt(e,'9999'))+'</td><td>'+e.start_month.slice(0,7)+'</td><td>'+num(a)+'</td><td>'+num(p)+'</td><td><b>'+(b>0?'له '+num(b):b<0?'سلفة عليه '+num(-b):'خالص')+'</b></td><td>'+(e.end_month?'':'<button data-stop="'+e.id+'">إيقاف</button>')+'</td></tr>'}).join('')||'<tr><td colspan="7">لا يوجد عمال. أضف أول عامل من الأسفل.</td></tr>')+'<tr><th colspan="7">إجمالي الرواتب المتبقية علينا: '+num(all)+'</th></tr>';
+ var o=E.map(function(e){return '<option value="'+e.id+'">'+esc(e.name)+'</option>'}).join('');
+ $('pe').innerHTML=o;$('ee').innerHTML='<option value="">عامل جديد</option>'+o;$('nl').hidden=false;
+}
+$('ee').onchange=function(){$('nl').hidden=!!this.value};
+$('save').onclick=async function(){
+ var id=$('ee').value,sal=+$('es').value,m=$('em').value+'-01',name=$('en').value.trim();
+ if(!$('em').value||!(sal>0)||(!id&&!name)){$('msg').textContent='اكتب الاسم والراتب والشهر';return}
+ if(!id){var r=await db.from('employees').insert({name:name,start_month:m}).select().single();if(r.error){$('msg').textContent=r.error.message;return}id=r.data.id}
+ var s=await db.from('employee_salaries').upsert({employee_id:+id,from_month:m,salary:sal});
+ $('msg').textContent=s.error?s.error.message:'تم الحفظ';$('en').value=$('es').value='';load()};
+$('pay').onclick=async function(){
+ var e=E.find(function(x){return x.id==$('pe').value}),amt=+$('pa').value,d=$('pd').value,btn=this;
+ if(!e||!(amt>0)||!d){$('msg').textContent='اختر العامل واكتب المبلغ والتاريخ';return}
+ btn.disabled=true;
+ var r=await db.from('expenses').insert({date:d,day:new Date(d+'T12:00:00').toLocaleDateString('ar-EG',{weekday:'long'}),category:'رواتب',property:'عام لكافة العقارات',description:$('pt').value+' '+e.name,total:amt,employee_id:e.id});
+ btn.disabled=false;$('msg').textContent=r.error?r.error.message:'تم التسجيل في المصروفات';if(!r.error){$('pa').value='';load()}};
+$('tbl').onclick=async function(ev){var b=ev.target;if(!b.dataset.stop)return;if(b.textContent==='إيقاف'){b.textContent='تأكيد الإيقاف';return}
+ var r=await db.from('employees').update({end_month:today.slice(0,8)+'01'}).eq('id',b.dataset.stop);if(r.error)$('msg').textContent=r.error.message;else load()};
+(async function(){var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');$('pd').value=today;$('em').value=today.slice(0,7);load()})();
+</script><script src="pwa.js"></script><script src="app-shell.js?v=5"></script></body></html>

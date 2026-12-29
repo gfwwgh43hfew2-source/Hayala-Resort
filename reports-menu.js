@@ -15,6 +15,8 @@
         { href: 'reports-financial.html', key: 'reports-financial.html', icon: 'fa-file-invoice-dollar', text: 'التقارير المالية' },
         { href: 'analytics.html',         key: 'analytics.html',         icon: 'fa-chart-pie',           text: 'تحليلات' },
         { href: 'balance-sheet.html',     key: 'balance-sheet.html',     icon: 'fa-scale-balanced',      text: 'الميزانية والأصول' },
+        { href: 'assets.html',            key: 'assets.html',            icon: 'fa-couch',               text: 'الأصول' },
+        { href: 'payroll.html',           key: 'payroll.html',           icon: 'fa-users',               text: 'رواتب العمال' },
         { href: 'bank-accounts.html',     key: 'bank-accounts.html',     icon: 'fa-building-columns',    text: 'الحسابات البنكية' },
         { href: 'period-closing.html',    key: 'period-closing.html',    icon: 'fa-lock',                text: 'إقفال الفترات المالية' }
     ];
