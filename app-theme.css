@@ -158,3 +158,4 @@ body.intro .stats .stat-card{opacity:1;animation:card-in .5s ease-out backwards}
 body.intro .stats .stat-card:nth-child(2){animation-delay:.08s}body.intro .stats .stat-card:nth-child(3){animation-delay:.16s}body.intro .stats .stat-card:nth-child(4){animation-delay:.24s}body.intro .stats .stat-card:nth-child(5){animation-delay:.32s}body.intro .stats .stat-card:nth-child(6){animation-delay:.4s}
 @keyframes card-in{from{opacity:0;translate:0 18px}}
 @media(prefers-reduced-motion:reduce){body.intro .dash-head img,body.intro .stats .stat-card{animation:none}}
+#side,#side *,#top,#top *{box-sizing:border-box}

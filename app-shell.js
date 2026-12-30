@@ -7,7 +7,7 @@
     ['العملاء','users',[['clients','العملاء'],['client-accounts','حسابات العملاء'],['client-payments','دفعات العملاء']]],
     ['المالية','wallet',[['expenses','المصاريف'],['payroll','رواتب العمال'],['bank-accounts','الحسابات البنكية'],['abuzeid','عمولة أبو زيد']]],
     ['المحاسبة','book',[['assets','الأصول'],['balance-sheet','الميزانية'],['period-closing','إقفال الفترات']]],
-    ['التقارير','chart-line',[['reports-detailed','التقرير الكامل'],['reports-financial','التقارير المالية'],['analytics','تحليلات']]],
+    ['التقارير','chart-line',[['annual-report','التقرير السنوي'],['reports-detailed','التقرير الكامل'],['reports-financial','التقارير المالية'],['analytics','تحليلات']]],
     ['', '', [['users','user-shield','إدارة المستخدمين']]]];
   var title = 'منتجع حياله';
   function link(href, text, icon) { if (href === page) title = text; return '<a href="' + href + '.html"' + (href === page ? ' class="on"' : '') + '>' + (icon ? '<i class="fas fa-' + icon + '"></i>' : '') + text + '</a>'; }

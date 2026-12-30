@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>التقرير السنوي | منتجع حيالة</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="app-theme.css?v=12">
+<style>
+body>main{max-width:none}.bar{display:flex;gap:12px;align-items:end;flex-wrap:wrap;padding:14px;margin-bottom:12px}
+#sheet{overflow-x:auto;background:#fff}#t{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px}
+#t th,#t td{border:1px solid #555!important;padding:8px 10px!important;text-align:center;color:#111}
+#t .r{background:#daf2d0!important}#t .x{background:#fbe2d5!important}#t .n{background:#caedfb!important;font-weight:800}#t .m{background:#fff!important;font-weight:700;text-align:right}
+#t tfoot .r{background:#8ed973!important}#t tfoot .x{background:#f1a983!important}#t tfoot .n{background:#61cbf3!important}#t tfoot td{font-weight:800}
+@media print{@page{size:A4 landscape;margin:8mm}.bar{display:none!important}body>main{padding:0}#t{font-size:9px}#t th,#t td{padding:4px!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* تنسيق التقرير */
+body>main{max-width:none;padding:14px 18px!important}
+.bar{display:flex!important;align-items:flex-end;padding:12px 16px!important;border-radius:10px!important;box-shadow:none!important}
+.bar label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:#6b7690}
+main .bar select,main .bar input{height:38px;min-width:130px;width:auto}#rate{min-width:90px;max-width:110px}
+main .bar button{height:38px;padding:0 18px;font-weight:700}#csv{margin-right:auto;background:#0d3b7a!important;color:#fff;border-color:#0d3b7a!important}
+#sum{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}#sum div{flex:1 1 180px;background:#fff;border:1px solid #e4e4e0;border-right:5px solid var(--c);border-radius:10px;padding:8px 16px}
+#sum span{display:block;font-size:12px;color:#6b7690;font-weight:700}#sum b{font-size:22px;color:#14213d}
+#sheet{border:1px solid #555;border-radius:8px}#t{font-size:12.5px}#t th,#t td{padding:5px 8px!important;font-variant-numeric:tabular-nums}
+#t thead tr:first-child th{font-size:15px;background:#0d3b7a!important;color:#fff!important}
+#t td.m,#t th.m[rowspan]{position:sticky;right:0;z-index:1}#t tbody tr:hover td{filter:brightness(.95)}
+@media print{#sum div{padding:4px 10px}#sum b{font-size:14px}#sheet{border:0}}
+</style></head><body><main>
+<div class="bar"><label>السنة<select id="year"></select></label><label>الإيراد حسب<select id="basis"><option value="check_in">تاريخ الدخول</option><option value="invoice_date">تاريخ الفاتورة</option></select></label>
+<label>عمولة أبو زيد %<input id="rate" type="number" value="20" min="0" max="100"></label><button id="csv">تنزيل Excel</button><button onclick="print()">طباعة</button></div>
+<div id="msg" role="status">جاري التحميل…</div>
+<div id="sum"></div>
+<div id="sheet"><table id="t"></table></div>
+</main>
+<script>
+var supabaseClient=supabase.createClient('https://zwuvcblrrrriuylajvba.supabase.co','sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa'),B=[],E=[],rows=[];
+var $=function(i){return document.getElementById(i)};
+var M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function num(v){return v?Number(v).toLocaleString('en-US',{maximumFractionDigits:2}):'-'}
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+async function all(table,cols){var out=[],from=0;for(;;){var r=await supabaseClient.from(table).select(cols).order('id').range(from,from+999);if(r.error)throw r.error;out=out.concat(r.data);if(r.data.length<1000)return out;from+=1000}}
+function draw(){
+ var y=$('year').value,basis=$('basis').value,rate=(+$('rate').value||0)/100;
+ var bk=B.map(function(b){return{d:b[basis]||b.invoice_date||'',p:(b.property_type||'غير محدد').trim(),v:(+b.total||0)-(+b.discount||0)}}).filter(function(b){return b.d.slice(0,4)===y});
+ var ex=E.filter(function(e){return(e.date||'').slice(0,4)===y}).map(function(e){return{d:e.date,c:(e.category||'أخرى').trim(),v:+e.total||0}});
+ var fixed=['المزرعة'].concat([1,2,3,4,5,6].map(function(i){return 'شاليه رقم '+i}));
+ var props=fixed.concat(uniq(bk.map(function(b){return b.p})).filter(function(p){return fixed.indexOf(p)<0}));
+ var cats=uniq(ex.map(function(e){return e.c})).filter(function(c){return c!=='رواتب'}).sort();
+ var sum=function(list,m,key,val){return list.reduce(function(s,x){return +x.d.slice(5,7)===m&&x[key]===val?s+x.v:s},0)};
+ var tot=[];
+ rows=M.map(function(name,i){
+  var rev=props.map(function(p){return sum(bk,i+1,'p',p)}),sal=sum(ex,i+1,'c','رواتب'),oth=cats.map(function(c){return sum(ex,i+1,'c',c)});
+  var R=rev.reduce(function(a,b){return a+b},0),X=oth.reduce(function(a,b){return a+b},sal),com=Math.round(Math.max(0,R-X)*rate*100)/100;
+  var row=rev.concat([sal,com],oth,[R-X-com]);row.forEach(function(v,k){tot[k]=(tot[k]||0)+v});return[name].concat(row)});
+ rows.push(['الإجمالي'].concat(tot));
+ var head=['الشهر'].concat(props,['رواتب','عمولة أبو زيد'],cats,['الصافي']);
+ var cls=function(k){return k===0?'m':k<=props.length?'r':k===head.length-1?'n':'x'};
+ var tr=function(r){return '<tr>'+r.map(function(v,k){return '<td class="'+cls(k)+'">'+(k?num(v):v)+'</td>'}).join('')+'</tr>'};
+ $('t').innerHTML='<thead><tr><th class="m" colspan="'+head.length+'" style="text-align:center">منتجع وشاليهات حيالة — السنة '+y+'</th></tr><tr><th class="m" rowspan="2">الشهر</th><th class="r" colspan="'+props.length+'">الإيرادات</th><th class="x" colspan="'+(cats.length+2)+'">المصروفات</th><th class="n" rowspan="2">الصافي</th></tr><tr>'+head.slice(1,-1).map(function(h,k){return '<th class="'+cls(k+1)+'">'+esc(h)+'</th>'}).join('')+'</tr></thead><tbody>'+rows.slice(0,12).map(tr).join('')+'</tbody><tfoot>'+tr(rows[12])+'</tfoot>';
+ rows.head=head;
+ var R=0;for(var k=0;k<props.length;k++)R+=tot[k]||0;var net=tot[tot.length-1]||0;
+ $('sum').innerHTML=[['إجمالي الإيرادات',R,'#5aa51f'],['إجمالي المصروفات',R-net,'#e8663c'],['صافي السنة',net,'#1479c9']].map(function(c){return '<div style="--c:'+c[2]+'"><span>'+c[0]+'</span><b>'+Number(c[1]).toLocaleString('en-US',{maximumFractionDigits:2})+' ر.س</b></div>'}).join('');
+}
+$('year').onchange=$('basis').onchange=$('rate').oninput=draw;
+$('csv').onclick=function(){if(!rows.head)return;var s=[rows.head].concat(rows).map(function(r){return r.map(function(c){return '"'+String(c).replace(/"/g,'""')+'"'}).join(',')}).join('\n');
+ var a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+s],{type:'text/csv'}));a.download='hayala_'+$('year').value+'.csv';a.click()};
+(async function(){
+ if(!(await supabaseClient.auth.getSession()).data.session)return location.replace('login.html');
+ try{B=await all('bookings','id,property_type,total,discount,check_in,invoice_date');E=await all('expenses','id,date,category,total')}catch(e){$('msg').textContent='تعذر تحميل البيانات: '+e.message;return}
+ var now=String(new Date().getFullYear());
+ var ys=uniq(B.map(function(b){return(b.check_in||b.invoice_date||'').slice(0,4)}).concat(E.map(function(e){return(e.date||'').slice(0,4)}),[now])).filter(Boolean).sort().reverse();
+ $('year').innerHTML=ys.map(function(y){return '<option'+(y===now?' selected':'')+'>'+y+'</option>'}).join('');
+ $('msg').textContent='';draw();
+})();
+</script><script src="app-shell.js?v=11"></script><script src="pwa.js"></script></body></html>
