@@ -92,3 +92,69 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue2)!important;box-
 .stat-card .body{padding:14px!important}.stat-card .label{font-size:12px!important;padding-left:38px;min-height:32px}
 .stat-card .icon-chip{left:12px;top:12px!important;transform:none!important;width:32px!important;height:32px!important;border-radius:9px!important}.stat-card .icon-chip i{font-size:14px!important}
 .stat-card .number{font-size:22px!important}
+/* القائمة المطوية */
+body{transition:padding .25s}#side{transition:width .25s,transform .25s}
+#mini{flex:0 0 auto;align-self:flex-end;width:36px;height:30px;margin-bottom:8px;border:1px solid #ffffff40;border-radius:9px;background:#ffffff14;color:#fff;cursor:pointer}
+@media(min-width:1001px){
+body.mini{padding-right:74px!important}body.mini #side{width:74px;padding-inline:8px;overflow-x:hidden}
+body.mini #mini{align-self:center}body.mini #mini i{transform:rotate(180deg)}
+body.mini #side .brand{font-size:0!important;justify-content:center;padding-inline:0}
+body.mini #find,body.mini #side details a,body.mini #side summary::after{display:none!important}
+body.mini #side>a,body.mini #side summary{font-size:0!important;justify-content:center;padding:12px 0!important}
+body.mini #side>a i,body.mini #side summary i{font-size:17px!important}
+}
+@media(max-width:1000px){#mini{display:none}}
+/* رأس لوحة التحكم بالشعار */
+.hero{display:none!important}
+.dash-head{display:flex;gap:18px;align-items:center;background:#fff;border:1px solid #e8ecf3;border-radius:18px;padding:14px 20px;margin-bottom:14px;box-shadow:0 2px 12px #0d3b7a12}
+.dash-head img{width:96px;height:96px;object-fit:contain;flex:0 0 auto}.dash-head b{display:block;font-size:22px;font-weight:800;color:#0d3b7a}.dash-head span{color:#6b7690;font-size:13px;font-weight:600}
+@media(max-width:600px){.dash-head img{width:68px;height:68px}.dash-head b{font-size:17px}}
+/* توزيع لوحة التحكم: اللوجو كبير يساراً، والأرقام بجانبه */
+.main-content{max-width:none!important;padding:14px 18px!important}
+.dash{display:grid!important;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"req logo" "stats logo" "charts charts" "lower lower";gap:12px;max-width:none!important;margin:0!important;padding:0!important}
+.dash>*{margin:0!important;min-width:0}
+.dash-head{grid-area:logo;flex-direction:column;justify-content:center;text-align:center;gap:6px;padding:10px!important}
+.dash-head img{width:230px!important;height:230px!important}.dash-head b{font-size:18px}.dash-head span{font-size:12px}
+#wrBanner{grid-area:req;padding:8px 14px!important;min-height:0!important;align-items:center;border-radius:12px!important}
+#wrBanner *{margin-top:0!important;margin-bottom:0!important;line-height:1.5!important}
+.stats-wrap{grid-area:stats}.stats-wrap .stats{grid-template-columns:repeat(3,minmax(0,1fr))!important;height:100%;margin:0!important}
+.stat-card .body{padding:12px 14px!important;height:100%;display:flex;flex-direction:column;justify-content:center}.stat-card .label{min-height:0!important}
+.charts-grid{grid-area:charts;gap:12px!important}.lower-grid{grid-area:lower;gap:12px!important}
+.charts-grid .panel,.lower-grid .panel{padding:14px!important}
+@media(max-width:900px){.dash{grid-template-columns:minmax(0,1fr);grid-template-areas:"logo" "req" "stats" "charts" "lower"}.dash-head img{width:150px!important;height:150px!important}.stats-wrap .stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+/* مقبض الطي على حافة القائمة (مثل رولكس) */
+@media(min-width:1001px){
+#mini,body.mini #mini{position:fixed;right:264px;top:50%;transform:translateY(-50%);width:22px;height:58px;margin:0;padding:0;border:0;border-radius:12px 0 0 12px;background:#0d3b7a;color:#fff;z-index:1201;box-shadow:-3px 0 10px #0d3b7a33;transition:right .25s}
+body.mini #mini{right:74px}#mini:hover{background:#1479c9}
+#mini i,body.mini #mini i{font-size:12px;width:auto;transform:none}
+}
+/* تهدئة التصميم: مسطح، بلا زخارف */
+body{background:#f7f7f5!important}
+.dash-head{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+.dash-head img{width:100%!important;max-width:320px;height:auto!important;max-height:320px}
+#side{background:#0d3b7a!important;border-left:0!important}
+.stats-wrap .stats{gap:1px!important;background:#e4e4e0;border:1px solid #e4e4e0;border-radius:8px;overflow:hidden}
+.stats .stat-card{border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;transform:none!important}
+.stat-card .icon-chip{display:none!important}.stat-card .label{padding:0!important;font-weight:600!important}.stat-card .number{font-size:26px!important;font-weight:700!important}
+.panel,#wrBanner{border:1px solid #e4e4e0!important;border-radius:8px!important;box-shadow:none!important}
+#wrBanner>*:first-child:not(div:only-child) i.fa-globe{color:#0d3b7a}
+.panel [class*="icon"]:not(i){display:none!important}
+.panel .tabs button.active{background:#0d3b7a!important;box-shadow:none!important;border-radius:6px!important}
+#top a.cta{box-shadow:none!important;border-radius:8px!important}#side a.on{border-radius:8px}
+@media(max-width:900px){.dash-head img{max-width:220px;margin:auto}}
+/* ضبط الكروت */
+.stats-wrap .stats{gap:12px!important;background:none!important;border:0!important;border-radius:0!important;overflow:visible!important}
+.stats .stat-card{--c:#1479c9;border:1px solid #e7e9ee!important;border-radius:14px!important;border-bottom:4px solid var(--c)!important;box-shadow:0 4px 14px #0d3b7a0f!important}
+.stats .stat-card:nth-child(2){--c:#0d3b7a}.stats .stat-card:nth-child(3){--c:#5aa51f}.stats .stat-card:nth-child(4){--c:#fbb812}.stats .stat-card:nth-child(5){--c:#e8663c}.stats .stat-card:nth-child(6){--c:#17b0c9}
+.stats .stat-card:hover{transform:translateY(-3px)!important}
+.stats .stat-card .icon-chip{display:block!important;position:absolute!important;left:16px;top:50%!important;transform:translateY(-50%)!important;width:auto!important;height:auto!important;background:none!important}
+.stats .stat-card .icon-chip i{font-size:30px!important;color:var(--c)!important;opacity:.85}
+#wrBanner{border-radius:14px!important}
+/* دخول اللوجو من خارج الشاشة */
+.main,.main-content{overflow-x:clip}
+body.intro .dash-head img{animation:logo-in 1.3s cubic-bezier(.22,1.2,.36,1) both}
+@keyframes logo-in{from{transform:translateX(-110vw) rotate(-18deg) scale(.7);opacity:0}30%{opacity:1}to{transform:none;opacity:1}}
+body.intro .stats .stat-card{opacity:1;animation:card-in .5s ease-out backwards}
+body.intro .stats .stat-card:nth-child(2){animation-delay:.08s}body.intro .stats .stat-card:nth-child(3){animation-delay:.16s}body.intro .stats .stat-card:nth-child(4){animation-delay:.24s}body.intro .stats .stat-card:nth-child(5){animation-delay:.32s}body.intro .stats .stat-card:nth-child(6){animation-delay:.4s}
+@keyframes card-in{from{opacity:0;translate:0 18px}}
+@media(prefers-reduced-motion:reduce){body.intro .dash-head img,body.intro .stats .stat-card{animation:none}}
