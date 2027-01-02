@@ -1014,7 +1014,7 @@
             ag.keys.forEach(function (k) {
                 var r = pm.row(k), flag = '';
                 var anySus = lastFiltered.some(function (e) { return e.month === k && e.sus; });
-                if (anySus) flag = '<span class="warn-badge" title="يحتوي بنداً تاريخه أقدم بكثير من تاريخ إدخاله — راجع التاريخ">⚠ تاريخ مشتبه</span>';
+                if (anySus) flag = '<span class="warn-badge" title="يحتوي بنداً تاريخه أقدم بكثير من تاريخ إدخاله — راجع التاريخ">تاريخ مشتبه</span>';
                 h += '<tr><td class="month-link" data-month="' + k + '">' + mLabel(k) + flag + '</td>' +
                     r.map(function (v, i) { return '<td class="num' + (i === r.length - 1 ? '' : '') + '"' + (i === r.length - 1 ? ' style="font-weight:900;color:var(--ink);"' : '') + '>' + (v ? fmt(v) : '<span style="color:var(--ink-mute);font-weight:400;">–</span>') + '</td>'; }).join('') + '</tr>';
             });
@@ -1033,7 +1033,7 @@
         }
 
         function rowHtml(e) {
-            return '<tr><td>' + fmtDate(e.date) + (e.sus ? '<span class="warn-badge" title="تاريخ المصروف أقدم بكثير من تاريخ إدخاله في النظام — غالباً خطأ في السنة. عدّله من صفحة المصاريف">⚠ تاريخ مشتبه</span>' : '') + '</td>' +
+            return '<tr><td>' + fmtDate(e.date) + (e.sus ? '<span class="warn-badge" title="تاريخ المصروف أقدم بكثير من تاريخ إدخاله في النظام — غالباً خطأ في السنة. عدّله من صفحة المصاريف">تاريخ مشتبه</span>' : '') + '</td>' +
                 '<td><span class="badge-pill badge-partial">' + esc(e.cat) + '</span></td>' +
                 '<td>' + (esc(e.prop) || '<span style="color:var(--ink-mute);">—</span>') + '</td>' +
                 '<td class="txt">' + esc(e.desc) + '</td>' +
@@ -1209,7 +1209,7 @@
             var t = { n: 0, nights: 0, gross: 0, disc: 0, rev: 0, exp: 0, rc: 0 };
             var h = '<table><thead><tr><th style="text-align:right;">الشهر</th><th>الحجوزات</th><th>الليالي</th><th>الإجمالي قبل الخصم</th><th>الخصم</th><th>الإيراد الصافي</th><th>المصروفات</th><th>صافي الربح</th><th>المقبوض</th><th>صافي النقد</th></tr></thead><tbody>';
             rows.forEach(function (k) {
-                var r = ma.m[k], rc = r.paidAt + r.later, flag = (!r.real && r.exp) ? '<span class="warn-badge">⚠ تاريخ مشتبه</span>' : '';
+                var r = ma.m[k], rc = r.paidAt + r.later, flag = (!r.real && r.exp) ? '<span class="warn-badge">تاريخ مشتبه</span>' : '';
                 t.n += r.n; t.nights += r.nights; t.gross += r.gross; t.disc += r.disc; t.rev += r.rev; t.exp += r.exp; t.rc += rc;
                 h += '<tr><td class="month-link" data-month="' + k + '">' + mLabel(k) + flag + '</td><td class="num">' + r.n + '</td><td class="num">' + r.nights + '</td><td class="num">' + fmt(r.gross) + '</td><td class="num">' + fmt(r.disc) + '</td>' +
                     '<td class="num" style="color:var(--teal);">' + fmt(r.rev) + '</td><td class="num" style="color:var(--rust);">' + fmt(r.exp) + '</td><td class="num ' + cls(r.rev - r.exp) + '">' + fmt(r.rev - r.exp) + '</td>' +
@@ -1266,7 +1266,7 @@
         function AbuZaidCalcYear(d) { return parseInt(String(d).substring(0, 4), 10) || 0; }
         function abzKpiCard() {
             var a = abzCalc();
-            return kpi('fa-hand-holding-heart', a.remaining > 0.005 ? 'rust' : 'teal', fmt2(a.remaining), 'عمولة أبو زيد المتبقية — سنة ' + a.year + ' (مرحّل ' + fmt2(a.opening) + ' + مستحق ' + fmt2(a.due) + ' − مدفوع ' + fmt2(a.paid) + ')', true);
+            return kpi('fa-hand-holding-heart', a.left ? 'rust' : 'teal', fmt2(a.left), 'متبقي أبو زيد — سنة ' + a.year + ' (العمولة ' + fmt2(a.due) + ' − المسدَّد ' + fmt2(a.settled) + ')', true);
         }
         function renderAbzYears(selYear) {
             var el = document.getElementById('abzYears');
@@ -1274,15 +1274,13 @@
             if (!window.AbuZaidCalc) { el.innerHTML = emptyBox('ملف حساب العمولة السنوي لم يُحمَّل'); return; }
             var rows = AbuZaidCalc.yearTable(abzData(), [selYear]);
             if (!rows.length) { el.innerHTML = emptyBox('لا توجد بيانات'); return; }
-            var h = '<table><thead><tr><th style="text-align:right;">السنة</th><th>صافي الفواتير</th><th>المصروفات</th><th>أساس العمولة</th><th>العمولة المستحقة</th><th>المدفوع</th><th>رصيد السنة</th><th>الرصيد المرحّل (تراكمي)</th></tr></thead><tbody>';
+            var h = '<table><thead><tr><th style="text-align:right;">السنة</th><th>صافي الفواتير</th><th>المصروفات</th><th>أساس العمولة</th><th>العمولة</th><th>المسدَّد</th><th>المتبقي</th><th>مقدَّم للسنة التالية</th></tr></thead><tbody>';
             rows.forEach(function (r) {
                 var on = (r.year === selYear) ? ' style="background:var(--surface-muted);font-weight:700;"' : '';
-                h += '<tr' + on + '><td class="txt">' + r.year + (r.year === selYear ? ' &#9664;' : '') + '</td><td class="num">' + fmt2(r.invoices) + '</td><td class="num">' + fmt2(r.expenses) + '</td><td class="num">' + fmt2(r.base) + '</td><td class="num">' + fmt2(r.due) + '</td><td class="num">' + fmt2(r.paid) + '</td><td class="num">' + fmt2(r.balance) + '</td><td class="num">' + fmt2(r.remaining) + '</td></tr>';
+                h += '<tr' + on + '><td class="txt">' + r.year + (r.year === selYear ? ' &#9664;' : '') + '</td><td class="num">' + fmt2(r.invoices) + '</td><td class="num">' + fmt2(r.expenses) + '</td><td class="num">' + fmt2(r.base) + '</td><td class="num">' + fmt2(r.due) + '</td><td class="num">' + fmt2(r.settled) + '</td><td class="num">' + fmt2(r.left) + '</td><td class="num">' + fmt2(r.excess) + '</td></tr>';
             });
             h += '</tbody></table>';
-            h += '<div class="hint" style="margin-top:8px;">الرصيد المرحّل بعد كل سنة = رصيد السنوات الأسبق + المستحق − المدفوع، والزيادة (دفعات أكثر من المستحق) تُرحَّل كما هي. الفواتير بسنة تاريخ الدخول، والمدفوعات بسنة تاريخ الدفع.</div>';
-            var sel = rows.filter(function (r) { return r.year === selYear; })[0];
-            h += '<div class="hint" style="margin-top:4px;color:var(--rust);font-weight:700;">المتبقي (' + (sel ? fmt2(sel.remaining) : '0.00') + ' ر.س) رصيد متوقع على حجوزات ' + selYear + ' المسجلة، وليس مبلغاً متاحاً للصرف.</div>';
+            h += '<div class="hint" style="margin-top:8px;">الدفعة الزائدة عن عمولة سنة تُحسب مقدَّمًا من السنة التالية. متبقي السنة الحالية متوقع على الحجوزات المسجلة.</div>';
             el.innerHTML = h;
         }
         function renderAbzTab() {
@@ -1292,9 +1290,8 @@
                 kpi('fa-arrow-trend-down', 'rust', fmt2(a.expenses), 'المصروفات التشغيلية سنة ' + a.year + ' (ر.س)', true),
                 kpi('fa-calculator', 'blue', fmt2(a.base), 'أساس العمولة (الفواتير − المصروفات، حد أدنى 0)', true),
                 kpi('fa-percent', '', fmt2(a.due), 'العمولة المستحقة بنسبة ' + state.rate + '%', true),
-                kpi('fa-money-check-dollar', 'teal', fmt2(a.paid), 'المدفوع لأبو زيد سنة ' + a.year + ' (ر.س)', true),
-                kpi('fa-clock-rotate-left', '', fmt2(a.opening), 'الرصيد المرحّل من السنوات السابقة (ر.س)', true),
-                kpi('fa-scale-balanced', a.remaining > 0.005 ? 'rust' : 'teal', fmt2(a.remaining), a.remaining > 0.005 ? 'المتبقي مستحق لأبو زيد (مرحّل + مستحق − مدفوع)' : 'مسدّد بالكامل (السالب = دفعات زائدة)', true)
+                kpi('fa-money-check-dollar', 'teal', fmt2(a.settled), 'المسدَّد من عمولة ' + a.year + (a.credit ? ' (يشمل المقدَّم)' : '') + ' (ر.س)', true),
+                kpi('fa-scale-balanced', a.left ? 'rust' : 'teal', fmt2(a.left), a.left ? 'المتبقي لأبو زيد' : (a.closed ? 'تم السداد — تمت تصفية الحساب' : 'لا توجد عمولة بعد'), true)
             ].join('');
             renderAbzYears(a.year);
             document.getElementById('abzPays').innerHTML = a.zs.length
@@ -1442,7 +1439,7 @@
                 }
                 return keys.reduce(function (s, k) { return s + r.v(k); }, 0);
             }
-            var oddFlag = function (k) { return (!ma.m[k].real && ma.m[k].exp) ? ' ⚠' : ''; };
+            var oddFlag = function (k) { return (!ma.m[k].real && ma.m[k].exp) ? ' ' : ''; };
             var h = '<div class="table-wrapper" style="overflow-x:auto;"><table class="is"><thead><tr><th style="text-align:right;">البند</th>' + keys.map(function (k) { return '<th>' + mLabel(k) + oddFlag(k) + '</th>'; }).join('') + '<th class="tot">الإجمالي</th></tr></thead><tbody>';
             var csv = [['البند'].concat(keys.map(mLabel), ['الإجمالي'])];
             function cell(v, isPct) { if (v === null) return '<td class="num">–</td>'; return '<td class="num ' + (isPct ? '' : (v < -0.005 ? 'neg' : '')) + '">' + (isPct ? v.toFixed(0) + '%' : fmt(v)) + '</td>'; }

@@ -1113,7 +1113,7 @@
                     <span class="count" id="usersCount">0</span>
                 </h2>
                 <div>
-                    <input type="text" id="searchInput" placeholder="🔍 بحث عن مستخدم..." class="form-control" style="width:220px;padding:5px 10px;font-size:0.7rem;" oninput="filterUsers()">
+                    <input type="text" id="searchInput" placeholder="بحث عن مستخدم..." class="form-control" style="width:220px;padding:5px 10px;font-size:0.7rem;" oninput="filterUsers()">
                 </div>
             </div>
             <div class="card-body">
@@ -1343,16 +1343,16 @@
                 window.currentUser = currentUser;
 
                 if (currentUser.role !== 'admin') {
-                    alert('⚠️ غير مصرح لك بالوصول إلى هذه الصفحة. هذه الصفحة خاصة بالمديرين.');
+                    alert('غير مصرح لك بالوصول إلى هذه الصفحة. هذه الصفحة خاصة بالمديرين.');
                     window.location.href = 'index.html';
                     return;
                 }
 
-                console.log('✅ دخول أدمن مؤكّد:', currentUser.name);
+                console.log('دخول أدمن مؤكّد:', currentUser.name);
                 loadAllData();
 
             } catch (err) {
-                console.error('❌ خطأ:', err);
+                console.error('خطأ:', err);
                 window.location.href = 'login.html';
             }
         })();
@@ -1450,7 +1450,7 @@
                 renderUsers(allUsers);
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 container.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-exclamation-triangle" style="color:var(--rust);"></i>
@@ -1485,7 +1485,7 @@
 
                 // لو 403، بنعتبر إن مفيش صلاحيات وبنستخدم الافتراضية
                 if (response.status === 403) {
-                    console.warn('⚠️ لا يمكن الوصول لجدول الصلاحيات (403) - استخدام الصلاحيات الافتراضية');
+                    console.warn('لا يمكن الوصول لجدول الصلاحيات (403) - استخدام الصلاحيات الافتراضية');
                     allPermissions = {};
                     
                     // صلاحيات المدير الافتراضية
@@ -1535,7 +1535,7 @@
                 renderPermissions(allUsers, allPermissions);
 
             } catch (error) {
-                console.error('❌ خطأ في تحميل الصلاحيات:', error);
+                console.error('خطأ في تحميل الصلاحيات:', error);
                 // في حالة الخطأ، نستخدم الصلاحيات الافتراضية
                 allPermissions = {};
                 if (currentUser.id) {
@@ -1718,8 +1718,8 @@
                 </div>
                 <div style="padding:10px 0 4px;text-align:center;color:var(--ink-mute);font-size:0.6rem;">
                     <i class="fas fa-info-circle"></i> 
-                    💡 التبديلات تحفظ تلقائياً عند التغيير. زر "حفظ الكل" يحفظ جميع التغييرات.
-                    ${currentUser.id ? `🔒 صلاحيات حسابك الحالي (${currentUser.name}) مقفلة ولا يمكن تعديلها.` : ''}
+                    التبديلات تحفظ تلقائياً عند التغيير. زر "حفظ الكل" يحفظ جميع التغييرات.
+                    ${currentUser.id ? `صلاحيات حسابك الحالي (${currentUser.name}) مقفلة ولا يمكن تعديلها.` : ''}
                 </div>
             `;
 
@@ -1843,15 +1843,15 @@
                         successCount++;
                     }
                 } catch (e) {
-                    console.error('❌ خطأ في حفظ الصلاحية:', e);
+                    console.error('خطأ في حفظ الصلاحية:', e);
                     errorCount++;
                 }
             }
 
             if (errorCount > 0) {
-                showToast('⚠️ تحذير', 'تم حفظ ' + successCount + ' صلاحية، فشل ' + errorCount, 'warning');
+                showToast('تحذير', 'تم حفظ ' + successCount + ' صلاحية، فشل ' + errorCount, 'warning');
             } else if (successCount > 0) {
-                showToast('✅ تم الحفظ', 'تم حفظ ' + successCount + ' صلاحية بنجاح', 'success');
+                showToast('تم الحفظ', 'تم حفظ ' + successCount + ' صلاحية بنجاح', 'success');
             }
         }
 
@@ -1876,7 +1876,7 @@
                 return;
             }
 
-            showToast('⏳ جاري الحفظ', 'جاري حفظ ' + changes.length + ' صلاحية...', 'warning');
+            showToast('جاري الحفظ', 'جاري حفظ ' + changes.length + ' صلاحية...', 'warning');
 
             var successCount = 0;
             var errorCount = 0;
@@ -1935,15 +1935,15 @@
                         successCount++;
                     }
                 } catch (e) {
-                    console.error('❌ خطأ:', e);
+                    console.error('خطأ:', e);
                     errorCount++;
                 }
             }
 
             if (errorCount > 0) {
-                showToast('⚠️ تحذير', 'تم حفظ ' + successCount + ' صلاحية، فشل ' + errorCount, 'warning');
+                showToast('تحذير', 'تم حفظ ' + successCount + ' صلاحية، فشل ' + errorCount, 'warning');
             } else {
-                showToast('✅ تم الحفظ', 'تم حفظ جميع الصلاحيات (' + successCount + ') بنجاح', 'success');
+                showToast('تم الحفظ', 'تم حفظ جميع الصلاحيات (' + successCount + ') بنجاح', 'success');
                 await loadPermissions();
             }
         }
@@ -2084,7 +2084,7 @@
                         throw new Error('فشل في تحديث المستخدم');
                     }
 
-                    showToast('✅ تم التحديث', 'تم تحديث بيانات المستخدم بنجاح', 'success');
+                    showToast('تم التحديث', 'تم تحديث بيانات المستخدم بنجاح', 'success');
 
                 } else {
                     // ===== إضافة مستخدم جديد عبر Edge Function =====
@@ -2112,7 +2112,7 @@
                     }
 
                     showToast(
-                        '✅ تم الإضافة',
+                        'تم الإضافة',
                         'تم إضافة المستخدم "' + name + '" بنجاح',
                         'success'
                     );
@@ -2122,7 +2122,7 @@
                 loadAllData();
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 showToast('خطأ', error.message || 'فشل في حفظ المستخدم', 'error');
             } finally {
                 submitBtn.disabled = false;
@@ -2143,7 +2143,7 @@
                 return;
             }
 
-            if (!confirm('⚠️ هل أنت متأكد من حذف المستخدم "' + user.name + '"?\n\n📧 ' + user.email + '\n👤 ' + user.role)) {
+            if (!confirm('هل أنت متأكد من حذف المستخدم "' + user.name + '"?\n\n' + user.email + '\n' + user.role)) {
                 return;
             }
 
@@ -2164,12 +2164,12 @@
                     }
                 });
 
-                showToast('✅ تم الحذف', 'تم حذف المستخدم "' + user.name + '" بنجاح', 'success');
+                showToast('تم الحذف', 'تم حذف المستخدم "' + user.name + '" بنجاح', 'success');
                 loadAllData();
 
             } catch (error) {
-                console.error('❌ خطأ في الحذف:', error);
-                showToast('❌ خطأ', error.message || 'فشل في حذف المستخدم', 'error');
+                console.error('خطأ في الحذف:', error);
+                showToast('خطأ', error.message || 'فشل في حذف المستخدم', 'error');
             }
         }
 
@@ -2185,7 +2185,7 @@
                     localStorage.removeItem('user');
                     window.location.href = 'login.html';
                 } catch (error) {
-                    console.error('❌ خطأ في تسجيل الخروج:', error);
+                    console.error('خطأ في تسجيل الخروج:', error);
                     window.location.href = 'login.html';
                 }
             }
@@ -2196,10 +2196,10 @@
          * رسالة الترحيب
          * ============================================================
          */
-        console.log('👥 إدارة المستخدمين والصلاحيات - منتجع حياله');
-        console.log('📊 Supabase URL:', SUPABASE_URL);
-        console.log('👤 المدير الحالي:', currentUser.name);
-        console.log('✅ جاهزة للعمل مع نظام الصلاحيات الديناميكي');
+        console.log('إدارة المستخدمين والصلاحيات - منتجع حياله');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('المدير الحالي:', currentUser.name);
+        console.log('جاهزة للعمل مع نظام الصلاحيات الديناميكي');
 
         // جعل الدوال عامة للاستخدام من HTML
         window.openAddModal = openAddModal;

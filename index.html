@@ -2241,11 +2241,12 @@
                             <div class="body">
                                 <div class="label">
                                     <span class="icon-chip"><i class="fas fa-hand-holding-heart" style="color:var(--accent);"></i></span>
-                                    عمولة أبو زيد (الرصيد المتبقي)
+                                    عمولة أبو زيد <span id="commissionYear"></span>
                                 </div>
                                 <div class="number" id="totalCommission">
                                     <span class="loading-text">جاري التحميل...</span>
                                 </div>
+                                <div id="commissionState" style="font-size:0.75rem;font-weight:800;"></div>
                                 <div class="foot">
                                     <span class="change up">
                                         <i class="fas fa-arrow-up"></i>
@@ -2413,7 +2414,7 @@
             };
         })();
 
-        console.log('🚀 بدء تشغيل لوحة التحكم (index.html)');
+        console.log('بدء تشغيل لوحة التحكم (index.html)');
 
         /**
          * ============================================================
@@ -2422,31 +2423,31 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في index.html...');
+                console.log('التحقق من الجلسة في index.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
-                console.log('📋 نتيجة التحقق:', {
-                    session: session ? 'موجودة ✅' : 'غير موجودة ❌',
+                console.log('نتيجة التحقق:', {
+                    session: session ? 'موجودة ' : 'غير موجودة ',
                     error: error
                 });
 
                 if (error) {
-                    console.error('❌ خطأ في جلب الجلسة:', error);
+                    console.error('خطأ في جلب الجلسة:', error);
                     window.location.href = 'login.html';
                     return;
                 }
 
                 if (!session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.href = 'login.html';
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
-                console.log('🆔 معرف المستخدم:', session.user.id);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
+                console.log('معرف المستخدم:', session.user.id);
 
-                console.log('🔄 جاري جلب بيانات البروفايل...');
+                console.log('جاري جلب بيانات البروفايل...');
 
                 var { data: profile, error: profileError } = await supabaseClient
                     .from('profiles')
@@ -2454,17 +2455,17 @@
                     .eq('id', session.user.id)
                     .single();
 
-                console.log('📋 نتيجة جلب البروفايل:', {
+                console.log('نتيجة جلب البروفايل:', {
                     profile: profile,
                     error: profileError
                 });
 
                 if (profileError) {
-                    console.error('❌ خطأ في جلب البروفايل:', profileError);
+                    console.error('خطأ في جلب البروفايل:', profileError);
                     document.body.innerHTML = `
                             <div style="text-align: center; padding: 50px; direction: rtl; font-family: 'Cairo', sans-serif; background: #eef1ef; min-height: 100vh;">
                                 <div style="max-width: 500px; margin: 0 auto; background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
-                                    <h2 style="color: #dd9f2e;">⚠️ تعذّر تحميل بيانات الحساب</h2>
+                                    <h2 style="color: #dd9f2e;">تعذّر تحميل بيانات الحساب</h2>
                                     <p style="color: #2c3644; margin: 20px 0;">${profileError.message}</p>
                                     <button onclick="logoutUser()" style="padding: 14px 40px; background: #dd9f2e; border: none; border-radius: 12px; font-size: 18px; cursor: pointer; font-weight: 700; color: #121821;">
                                         <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
@@ -2476,11 +2477,11 @@
                 }
 
                 if (!profile) {
-                    console.warn('⚠️ لا يوجد بروفايل للمستخدم!');
+                    console.warn('لا يوجد بروفايل للمستخدم!');
                     document.body.innerHTML = `
                             <div style="text-align: center; padding: 50px; direction: rtl; font-family: 'Cairo', sans-serif; background: #eef1ef; min-height: 100vh;">
                                 <div style="max-width: 500px; margin: 0 auto; background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
-                                    <h2 style="color: #dd9f2e;">⚠️ حساب غير مكتمل</h2>
+                                    <h2 style="color: #dd9f2e;">حساب غير مكتمل</h2>
                                     <p style="color: #2c3644; margin: 20px 0;">لا يوجد بروفايل لهذا الحساب. يرجى التواصل مع الدعم الفني.</p>
                                     <button onclick="logoutUser()" style="padding: 14px 40px; background: #dd9f2e; border: none; border-radius: 12px; font-size: 18px; cursor: pointer; font-weight: 700; color: #121821;">
                                         <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
@@ -2491,8 +2492,8 @@
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح!');
-                console.log('📊 بيانات البروفايل:', {
+                console.log('تم جلب البروفايل بنجاح!');
+                console.log('بيانات البروفايل:', {
                     id: profile.id,
                     email: profile.email,
                     name: profile.name,
@@ -2534,15 +2535,15 @@
                     role: profile.role
                 };
 
-                console.log('✅ تم تحديث الواجهة بنجاح');
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('تم تحديث الواجهة بنجاح');
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ غير متوقع:', error);
+                console.error('خطأ غير متوقع:', error);
                 document.body.innerHTML = `
                         <div style="text-align: center; padding: 50px; direction: rtl; font-family: 'Cairo', sans-serif; background: #eef1ef; min-height: 100vh;">
                             <div style="max-width: 500px; margin: 0 auto; background: #ffffff; padding: 40px; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.1);">
-                                <h2 style="color: #dd9f2e;">⚠️ خطأ في النظام</h2>
+                                <h2 style="color: #dd9f2e;">خطأ في النظام</h2>
                                 <p style="color: #2c3644; margin: 20px 0;">${error.message || 'حدث خطأ غير متوقع'}</p>
                                 <button onclick="logoutUser()" style="padding: 14px 40px; background: #dd9f2e; border: none; border-radius: 12px; font-size: 18px; cursor: pointer; font-weight: 700; color: #121821;">
                                     <i class="fas fa-sign-out-alt"></i> تسجيل الخروج
@@ -2561,12 +2562,12 @@
         async function logoutUser() {
             if (confirm('هل أنت متأكد من تسجيل الخروج؟')) {
                 try {
-                    console.log('🚪 جاري تسجيل الخروج...');
+                    console.log('جاري تسجيل الخروج...');
                     await supabaseClient.auth.signOut();
-                    console.log('✅ تم تسجيل الخروج بنجاح');
+                    console.log('تم تسجيل الخروج بنجاح');
                     window.location.href = 'login.html';
                 } catch (error) {
-                    console.error('❌ خطأ في تسجيل الخروج:', error);
+                    console.error('خطأ في تسجيل الخروج:', error);
                     window.location.href = 'login.html';
                 }
             }
@@ -2593,7 +2594,7 @@
                 if (hamburger) {
                     hamburger.innerHTML = '<i class="fas fa-times"></i>';
                 }
-                console.log('📱 القائمة مفتوحة');
+                console.log('القائمة مفتوحة');
             }
         }
 
@@ -2606,7 +2607,7 @@
                 if (hamburger) {
                     hamburger.innerHTML = '<i class="fas fa-bars"></i>';
                 }
-                console.log('📱 القائمة مغلقة');
+                console.log('القائمة مغلقة');
             }
         }
 
@@ -2671,7 +2672,7 @@
             }
         });
 
-        console.log('✅ Sidebar Toggle جاهز');
+        console.log('Sidebar Toggle جاهز');
 
         /**
          * ============================================================
@@ -3114,7 +3115,7 @@
          */
         async function fetchDashboardData() {
             try {
-                console.log('🔄 بدء جلب البيانات...');
+                console.log('بدء جلب البيانات...');
 
                 var bookingsResponse = await fetch(SUPABASE_URL + '/rest/v1/bookings?select=*', {
                     headers: {
@@ -3128,7 +3129,7 @@
                 }
 
                 var bookings = await bookingsResponse.json();
-                console.log('📊 تم جلب الحجوزات:', bookings.length);
+                console.log('تم جلب الحجوزات:', bookings.length);
 
                 var clientsResponse = await fetch(SUPABASE_URL + '/rest/v1/clients?select=id', {
                     headers: {
@@ -3138,7 +3139,7 @@
                 });
                 var clients = clientsResponse.ok ? await clientsResponse.json() : [];
 
-                console.log('🔄 جلب المصروفات...');
+                console.log('جلب المصروفات...');
                 var expensesResponse = await fetch(SUPABASE_URL + '/rest/v1/expenses?select=*', {
                     headers: {
                         'apikey': SUPABASE_ANON_KEY,
@@ -3151,7 +3152,7 @@
 
                 if (expensesResponse.ok) {
                     expenses = await expensesResponse.json();
-                    console.log('📋 تم جلب المصروفات، عدد السجلات:', expenses.length);
+                    console.log('تم جلب المصروفات، عدد السجلات:', expenses.length);
 
                     if (expenses.length > 0) {
                         expenses.forEach(function(expense) {
@@ -3161,12 +3162,12 @@
                             }
                         });
                     }
-                    console.log('💰 إجمالي المصروفات:', totalExpenses);
+                    console.log('إجمالي المصروفات:', totalExpenses);
                 } else {
-                    console.warn('⚠️ فشل في جلب المصروفات');
+                    console.warn('فشل في جلب المصروفات');
                 }
 
-                console.log('🔄 جلب دفعات أبو زيد...');
+                console.log('جلب دفعات أبو زيد...');
                 var totalAbuzeidPayments = 0;
                 var abuzaidPaymentRows = [];
                 try {
@@ -3185,12 +3186,12 @@
                                 totalAbuzeidPayments += amount;
                             }
                         });
-                        console.log('💳 إجمالي دفعات أبو زيد:', totalAbuzeidPayments);
+                        console.log('إجمالي دفعات أبو زيد:', totalAbuzeidPayments);
                     } else {
-                        console.warn('⚠️ فشل في جلب دفعات أبو زيد');
+                        console.warn('فشل في جلب دفعات أبو زيد');
                     }
                 } catch (e) {
-                    console.warn('⚠️ خطأ في جلب دفعات أبو زيد:', e.message);
+                    console.warn('خطأ في جلب دفعات أبو زيد:', e.message);
                 }
 
                 // ===== تحديد السنة المعروضة وحصر أرقام اللوحة عليها =====
@@ -3332,7 +3333,7 @@
                 var roundedExpenses = Math.round(yearExpensesTotal);
                 var roundedCommission = Math.round(totalCommission);
 
-                console.log('📊 الإيرادات (بعد الخصم):', roundedRevenue, 'المصروفات:', roundedExpenses,
+                console.log('الإيرادات (بعد الخصم):', roundedRevenue, 'المصروفات:', roundedExpenses,
                     'العمولة المستحقة:', Math.round(commissionDue), 'المدفوع لأبو زيد:', Math.round(totalAbuzeidPayments),
                     'المرحّل:', abuzaidStats ? Math.round(abuzaidStats.opening) : 0, 'المتبقي:', roundedCommission);
 
@@ -3341,7 +3342,12 @@
                 document.getElementById('totalClients').textContent = (totalClients || 0).toLocaleString();
                 document.getElementById('upcomingBookings').textContent = futureBookings.toLocaleString();
                 document.getElementById('totalExpenses').textContent = roundedExpenses.toLocaleString() + ' ر.س';
-                document.getElementById('totalCommission').textContent = (roundedCommission < 0 ? '\u200E' : '') + roundedCommission.toLocaleString() + ' ر.س';
+                var left = abuzaidStats ? Math.round(abuzaidStats.left) : Math.max(0, roundedCommission);
+                document.getElementById('totalCommission').textContent = Math.round(commissionDue).toLocaleString() + ' ر.س';
+                document.getElementById('commissionYear').textContent = dashYear;
+                var st = document.getElementById('commissionState');
+                st.textContent = left > 0 ? 'المتبقي ' + left.toLocaleString() + ' ر.س' : (commissionDue > 0 ? 'تم السداد — تمت تصفية الحساب' : '');
+                st.style.color = left > 0 ? '#c2410c' : '#3f7d14';
 
                 renderRealNotifications(bookings);
 
@@ -3459,12 +3465,12 @@
                 });
 
             } catch (error) {
-                console.error('❌ خطأ في جلب البيانات:', error);
+                console.error('خطأ في جلب البيانات:', error);
                 document.querySelectorAll('.stat-card.loading').forEach(function(el) {
                     el.classList.remove('loading');
                 });
                 document.querySelectorAll('.number .loading-text').forEach(function(el) {
-                    el.textContent = '⚠️ خطأ في التحميل';
+                    el.textContent = 'خطأ في التحميل';
                 });
 
                 var notifListEl = document.getElementById('notifList');
@@ -3489,10 +3495,10 @@
         fetchDashboardData();
         setInterval(fetchDashboardData, 300000);
 
-        console.log('🏕️ منتجع وشاليهات حيالة القصيم - لوحة التحكم المتطورة');
-        console.log('📊 تم تحميل النظام بنجاح');
-        console.log('👤 المستخدم:', window.currentUser?.name || 'غير معروف');
-        console.log('📱 تم إصلاح قائمة التنبيهات');
+        console.log('منتجع وشاليهات حيالة القصيم - لوحة التحكم المتطورة');
+        console.log('تم تحميل النظام بنجاح');
+        console.log('المستخدم:', window.currentUser?.name || 'غير معروف');
+        console.log('تم إصلاح قائمة التنبيهات');
     </script>
 
     <script>

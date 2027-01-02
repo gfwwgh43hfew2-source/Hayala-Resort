@@ -47,24 +47,24 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في add-invoice.html...');
+                console.log('التحقق من الجلسة في add-invoice.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
-                console.log('📋 نتيجة الجلسة:', {
-                    session: session ? 'موجودة ✅' : 'غير موجودة ❌',
+                console.log('نتيجة الجلسة:', {
+                    session: session ? 'موجودة ' : 'غير موجودة ',
                     error: error
                 });
 
                 if (error) {
-                    console.error('❌ خطأ في جلب الجلسة:', error);
+                    console.error('خطأ في جلب الجلسة:', error);
                     showAuthError('خطأ في التحقق من الجلسة: ' + error.message);
                     return;
                 }
 
                 if (!session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة');
-                    showAuthError('⚠️ يرجى تسجيل الدخول أولاً. سيتم تحويلك خلال 3 ثوان...');
+                    console.warn('لا توجد جلسة نشطة');
+                    showAuthError('يرجى تسجيل الدخول أولاً. سيتم تحويلك خلال 3 ثوان...');
                     // نأجل الـ Redirect عشان نشوف الـ Console
                     setTimeout(function() {
                         window.location.replace('login.html');
@@ -72,7 +72,7 @@
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -81,24 +81,24 @@
                     .eq('id', session.user.id)
                     .single();
 
-                console.log('📋 نتيجة جلب البروفايل:', {
+                console.log('نتيجة جلب البروفايل:', {
                     profile: profile,
                     error: profileError
                 });
 
                 if (profileError) {
-                    console.error('❌ خطأ في جلب البروفايل:', profileError);
+                    console.error('خطأ في جلب البروفايل:', profileError);
                     showAuthError('خطأ في تحميل بيانات الحساب: ' + profileError.message);
                     return;
                 }
 
                 if (!profile) {
-                    console.warn('⚠️ لا يوجد بروفايل للمستخدم');
-                    showAuthError('⚠️ لا يوجد بروفايل لهذا الحساب');
+                    console.warn('لا يوجد بروفايل للمستخدم');
+                    showAuthError('لا يوجد بروفايل لهذا الحساب');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم في window.currentUser
                 window.currentUser = {
@@ -108,7 +108,7 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
                 // إخفاء رسالة الخطأ إذا ظهرت
                 hideAuthError();
@@ -117,7 +117,7 @@
                 initializePage();
 
             } catch (error) {
-                console.error('❌ خطأ غير متوقع:', error);
+                console.error('خطأ غير متوقع:', error);
                 showAuthError('حدث خطأ غير متوقع: ' + error.message);
             }
         })();
@@ -164,7 +164,7 @@
                         box-shadow: 0 20px 60px rgba(0,0,0,0.3);
                         border-top: 6px solid #dd9f2e;
                     ">
-                        <div style="font-size: 3rem; margin-bottom: 16px;">⚠️</div>
+                        <div style="font-size: 3rem; margin-bottom: 16px;"><i class="fas fa-circle-info"></i></div>
                         <h2 style="color: #121821; font-size: 1.3rem; margin-bottom: 12px;">تعذّر الوصول</h2>
                         <p style="color: #5a4f45; font-size: 0.95rem; margin-bottom: 8px; line-height: 1.7;">${message}</p>
                         <p style="color: #9a8f83; font-size: 0.75rem; margin-top: 16px; border-top: 1px solid #dde3e0; padding-top: 16px;">
@@ -202,7 +202,7 @@
          * ============================================================
          */
         function initializePage() {
-            console.log('🚀 بدء تهيئة الصفحة...');
+            console.log('بدء تهيئة الصفحة...');
             // جميع الدوال الأصلية موجودة في الأسفل
         }
 
@@ -213,13 +213,13 @@
          */
         (function waitForUser() {
             if (window.currentUser && window.currentUser.email) {
-                console.log('✅ تم جلب المستخدم بنجاح:', window.currentUser.email);
+                console.log('تم جلب المستخدم بنجاح:', window.currentUser.email);
                 // ننفذ initApp يدوياً بعد تحميل الصفحة
                 if (typeof initApp === 'function') {
                     initApp();
                 }
             } else {
-                console.log('⏳ جاري انتظار تحميل المستخدم...');
+                console.log('جاري انتظار تحميل المستخدم...');
                 setTimeout(waitForUser, 100);
             }
         })();
@@ -3196,15 +3196,15 @@
         (function initApp() {
             // ننتظر حتى يتم تعبئة window.currentUser
             if (!window.currentUser || !window.currentUser.email) {
-                console.log('⏳ جاري انتظار تحميل بيانات المستخدم...');
+                console.log('جاري انتظار تحميل بيانات المستخدم...');
                 // نعيد المحاولة بعد 100 مللي ثانية
                 setTimeout(initApp, 100);
                 return;
             }
 
             var user = window.currentUser;
-            console.log('👤 مستخدم نشط:', user.name || user.email);
-            console.log('🔑 الدور:', user.role || 'user');
+            console.log('مستخدم نشط:', user.name || user.email);
+            console.log('الدور:', user.role || 'user');
 
             /**
              * ============================================================
@@ -3499,10 +3499,10 @@
                     var newInvoiceNumber = 'INV-' + dateStr + '-' + num;
                     invoiceNumber.value = newInvoiceNumber;
 
-                    console.log('📌 رقم الفاتورة الجديد:', newInvoiceNumber);
+                    console.log('رقم الفاتورة الجديد:', newInvoiceNumber);
 
                 } catch (error) {
-                    console.error('❌ خطأ في توليد رقم الفاتورة:', error);
+                    console.error('خطأ في توليد رقم الفاتورة:', error);
                     var lastNumber = parseInt(localStorage.getItem('hayala_last_invoice_number')) || 0;
                     var newNumber = lastNumber + 1;
                     var num = String(newNumber).padStart(4, '0');
@@ -3517,7 +3517,7 @@
              * ============================================================
              */
             async function loadProperties() {
-                console.log('🔄 بدء جلب العقارات من Supabase...');
+                console.log('بدء جلب العقارات من Supabase...');
                 try {
                     var response = await fetch(SUPABASE_URL + '/rest/v1/properties?select=name&order=name', {
                         headers: {
@@ -3526,18 +3526,18 @@
                         }
                     });
 
-                    console.log('📡 استجابة العقارات - الحالة:', response.status);
-                    console.log('📡 استجابة العقارات - ok:', response.ok);
+                    console.log('استجابة العقارات - الحالة:', response.status);
+                    console.log('استجابة العقارات - ok:', response.ok);
 
                     if (!response.ok) {
                         var errorText = await response.text();
-                        console.error('❌ فشل في جلب العقارات - التفاصيل:', errorText);
+                        console.error('فشل في جلب العقارات - التفاصيل:', errorText);
                         throw new Error('فشل في جلب العقارات: ' + response.status + ' - ' + errorText);
                     }
 
                     propertiesList = await response.json();
-                    console.log('🏠 تم جلب العقارات:', propertiesList.length);
-                    console.log('📋 بيانات العقارات:', propertiesList);
+                    console.log('تم جلب العقارات:', propertiesList.length);
+                    console.log('بيانات العقارات:', propertiesList);
 
                     var select = document.getElementById('propertyType');
                     select.innerHTML = '<option value="">اختر العقار</option>';
@@ -3549,7 +3549,7 @@
                     });
 
                 } catch (error) {
-                    console.error('❌ خطأ في جلب العقارات:', error);
+                    console.error('خطأ في جلب العقارات:', error);
                     var select = document.getElementById('propertyType');
                     select.innerHTML = '<option value="">خطأ في تحميل العقارات</option>';
                 }
@@ -3626,20 +3626,20 @@
                 var stayTypeValue = stayType.value;
 
                 if (!property) {
-                    showToast('⚠️ تنبيه', 'يرجى اختيار نوع العقار', 'error');
+                    showToast('تنبيه', 'يرجى اختيار نوع العقار', 'error');
                     propertyType.focus();
                     return;
                 }
                 if (!checkInDate || !checkOutDate) {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال تاريخ الدخول والخروج', 'error');
+                    showToast('تنبيه', 'يرجى إدخال تاريخ الدخول والخروج', 'error');
                     return;
                 }
                 if (nightCount <= 0) {
-                    showToast('⚠️ تنبيه', 'عدد الأيام يجب أن يكون أكبر من صفر', 'error');
+                    showToast('تنبيه', 'عدد الأيام يجب أن يكون أكبر من صفر', 'error');
                     return;
                 }
                 if (price <= 0) {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال سعر يومي صحيح', 'error');
+                    showToast('تنبيه', 'يرجى إدخال سعر يومي صحيح', 'error');
                     dailyPrice.focus();
                     return;
                 }
@@ -3660,7 +3660,7 @@
                     bookings[editIndex] = bookingData;
                     editIndex = -1;
                     btnAddBooking.innerHTML = '<i class="fas fa-plus"></i> إضافة حجز';
-                    showToast('✏️ تعديل', 'تم تعديل الحجز', 'warning');
+                    showToast('تعديل', 'تم تعديل الحجز', 'warning');
                 } else {
                     bookings.push(bookingData);
                 }
@@ -3742,7 +3742,7 @@
                 renderBookings();
                 calculateTotals();
                 calculateFinancials();
-                showToast('🗑️ حذف', 'تم حذف الحجز', 'warning');
+                showToast('حذف', 'تم حذف الحجز', 'warning');
             }
 
             /**
@@ -3763,7 +3763,7 @@
                 editIndex = index;
                 btnAddBooking.innerHTML = '<i class="fas fa-edit"></i> تحديث حجز';
                 propertyType.focus();
-                showToast('✏️ تعديل', 'قم بتعديل البيانات ثم اضغط تحديث', 'warning');
+                showToast('تعديل', 'قم بتعديل البيانات ثم اضغط تحديث', 'warning');
             }
 
             /**
@@ -3790,7 +3790,7 @@
                 containerId = containerId || 'qrCodeContainer';
                 var qrContainer = document.getElementById(containerId);
                 if (!qrContainer) {
-                    console.warn('⚠️ حاوية QR Code غير موجودة:', containerId);
+                    console.warn('حاوية QR Code غير موجودة:', containerId);
                     return;
                 }
 
@@ -3816,11 +3816,11 @@
                             correctLevel: QRCode.CorrectLevel.M // استخدام مستوى متوسط لتقليل الحجم
                         });
                         currentQRCode = qr;
-                        console.log('✅ تم إنشاء QR Code مصغر (72px) بنجاح في', containerId);
+                        console.log('تم إنشاء QR Code مصغر (72px) بنجاح في', containerId);
                         return;
                     }
                 } catch (error) {
-                    console.warn('⚠️ فشل إنشاء QR Code داخلياً، استخدام API خارجي:', error.message);
+                    console.warn('فشل إنشاء QR Code داخلياً، استخدام API خارجي:', error.message);
                 }
 
                 // استخدام API خارجي كحل بديل
@@ -3864,7 +3864,7 @@
                 };
 
                 img.onload = function() {
-                    console.log('✅ تم إنشاء QR Code مصغر بواسطة API خارجي في', containerId);
+                    console.log('تم إنشاء QR Code مصغر بواسطة API خارجي في', containerId);
                 };
 
                 qrContainer.appendChild(img);
@@ -3955,7 +3955,7 @@
                         return dataUrl;
                     })
                     .catch(function(error) {
-                        console.warn('⚠️ تعذّر تحويل الشعار إلى Base64، سيتم استخدام الرابط مباشرة:', error.message);
+                        console.warn('تعذّر تحويل الشعار إلى Base64، سيتم استخدام الرابط مباشرة:', error.message);
                         return url;
                     });
 
@@ -4099,7 +4099,7 @@
              */
             function previewInvoice() {
                 if (bookings.length === 0) {
-                    showToast('⚠️ تنبيه', 'لا توجد حجوزات للمعاينة', 'error');
+                    showToast('تنبيه', 'لا توجد حجوزات للمعاينة', 'error');
                     return;
                 }
 
@@ -4538,8 +4538,8 @@
                         iframe.contentWindow.focus();
                         iframe.contentWindow.print();
                     } catch (e) {
-                        console.error('❌ خطأ أثناء تنفيذ الطباعة:', e);
-                        showToast('❌ خطأ', 'حدث خطأ أثناء تجهيز الطباعة', 'error');
+                        console.error('خطأ أثناء تنفيذ الطباعة:', e);
+                        showToast('خطأ', 'حدث خطأ أثناء تجهيز الطباعة', 'error');
                     }
                     setTimeout(function() {
                         if (iframe && iframe.parentNode) {
@@ -4572,7 +4572,7 @@
              */
             function generatePDFFromElement(element, clientNameValue, invoiceNum, onDone) {
                 if (!element) {
-                    showToast('❌ خطأ', 'لم يتم العثور على محتوى الفاتورة', 'error');
+                    showToast('خطأ', 'لم يتم العثور على محتوى الفاتورة', 'error');
                     if (onDone) onDone(false);
                     return;
                 }
@@ -4637,12 +4637,12 @@
                 function actuallyCapture() {
                     window.__generatePdfFromElement(element, opt)
                         .then(function() {
-                            showToast('✅ تم الحفظ', 'تم حفظ ملف PDF على جهازك باسم: ' + fileName, 'success');
+                            showToast('تم الحفظ', 'تم حفظ ملف PDF على جهازك باسم: ' + fileName, 'success');
                             if (onDone) onDone(true);
                         })
                         .catch(function(error) {
-                            console.error('❌ خطأ في حفظ PDF:', error);
-                            showToast('❌ خطأ', 'فشل في حفظ PDF: ' + error.message, 'error');
+                            console.error('خطأ في حفظ PDF:', error);
+                            showToast('خطأ', 'فشل في حفظ PDF: ' + error.message, 'error');
                             if (onDone) onDone(false);
                         });
                 }
@@ -4665,7 +4665,7 @@
              */
             function saveInvoicePDFDirect() {
                 if (bookings.length === 0) {
-                    showToast('⚠️ تنبيه', 'لا توجد حجوزات لتحويلها إلى PDF', 'error');
+                    showToast('تنبيه', 'لا توجد حجوزات لتحويلها إلى PDF', 'error');
                     return;
                 }
 
@@ -4680,7 +4680,7 @@
                 var remaining = displayRemaining.textContent;
                 var isPaidFull = (parseFloat(remaining) || 0) <= 0;
 
-                showToast('⏳ جاري الحفظ', 'جاري تجهيز ملف PDF...', 'warning');
+                showToast('جاري الحفظ', 'جاري تجهيز ملف PDF...', 'warning');
 
                 if (btnSavePdfDirect) {
                     btnSavePdfDirect.disabled = true;
@@ -4739,7 +4739,7 @@
                 var companyLogo = settings.companyLogo || '';
                 var footer = settings.invoiceFooter || 'شكراً لثقتكم بنا';
 
-                var statusText = isPaidFull ? '✅ مدفوعة بالكامل' : '⚠️ يوجد مبلغ مستحق';
+                var statusText = isPaidFull ? 'مدفوعة بالكامل' : 'يوجد مبلغ مستحق';
                 var statusColor = isPaidFull ? '#1d7b6c' : '#bf4f30';
 
                 var bookingsHtml = '';
@@ -4761,8 +4761,8 @@
                         </tr>
                         <tr style="border-bottom:1px solid #dde3e0;">
                             <td colspan="5" style="padding:4px 14px;text-align:right;font-size:9px;color:#6d7883;background:#f4f6f5;">
-                                <span>🛏️ الدخول: ${checkInDateFormatted} - <span style="color:#1d7b6c;font-weight:800;">${checkInTimeFormatted}</span></span>
-                                <span style="margin-right:15px;">🚪 الخروج: ${checkOutDateFormatted} - <span style="color:#bf4f30;font-weight:800;">${checkOutTimeFormatted}</span></span>
+                                <span>الدخول: ${checkInDateFormatted} - <span style="color:#1d7b6c;font-weight:800;">${checkInTimeFormatted}</span></span>
+                                <span style="margin-right:15px;">الخروج: ${checkOutDateFormatted} - <span style="color:#bf4f30;font-weight:800;">${checkOutTimeFormatted}</span></span>
                                 ${item.stayType ? `<span style="margin-right:15px;background:#faead0;padding:1px 8px;border-radius:4px;color:#7a5312;font-size:9px;">${item.stayType}</span>` : ''}
                             </td>
                         </tr>
@@ -4781,7 +4781,7 @@
                                 <h1 style="font-size:20px;margin:0;color:#121821;font-weight:700;">${companyName}</h1>
                                 <div style="width:40px;height:3px;background:#dd9f2e;margin:4px 0 6px;"></div>
                                 <p style="font-size:11px;color:#6d7883;margin:0;line-height:1.7;">${companyAddress}</p>
-                                <p style="font-size:11px;color:#6d7883;margin:0;line-height:1.7;">📞 ${companyPhone}</p>
+                                <p style="font-size:11px;color:#6d7883;margin:0;line-height:1.7;">${companyPhone}</p>
                             </td>
                             <td style="vertical-align:top;text-align:center;padding-bottom:15px;width:150px;">
                                 <div style="text-align:center;background:#ffffff;padding:10px 18px;border:2px solid #dd9f2e;border-radius:10px;">
@@ -4846,7 +4846,7 @@
                         <!-- الملاحظات -->
                         <div style="margin-top:15px;background:#f4f6f5;border-radius:8px;border-right:4px solid #dd9f2e;padding:12px 16px;font-size:10px;color:#2c3644;line-height:1.9;">
                             <div style="font-weight:800;font-size:11px;margin-bottom:6px;color:#121821;">
-                                📋 شروط وملاحظات هامة
+                                شروط وملاحظات هامة
                             </div>
                             <ol style="margin:0;padding-right:20px;list-style-type:decimal;font-size:10px;color:#2c3644;">
                                 <li>لا نأخذ تأمين ولا نعمل تشييك بعد الخروج (أمانة المسلم تكفي)</li>
@@ -4888,7 +4888,7 @@
              */
             function downloadPDF() {
                 if (bookings.length === 0) {
-                    showToast('⚠️ تنبيه', 'لا توجد حجوزات لتحويلها إلى PDF', 'error');
+                    showToast('تنبيه', 'لا توجد حجوزات لتحويلها إلى PDF', 'error');
                     return;
                 }
 
@@ -4915,7 +4915,7 @@
                 var clientNameValue = document.getElementById('clientName').value.trim();
                 var invoiceNum = document.getElementById('invoiceNumber').value.trim() || 'invoice';
 
-                showToast('⏳ جاري التحميل', 'جاري إنشاء ملف PDF...', 'warning');
+                showToast('جاري التحميل', 'جاري إنشاء ملف PDF...', 'warning');
 
                 generatePDFFromElement(element, clientNameValue, invoiceNum, function(success) {
                     if (success) {
@@ -4954,7 +4954,7 @@
                 netAmountDisplay.value = '';
                 calculateFinancials();
                 currentQRCode = null;
-                showToast('🔄 جديد', 'تم تجهيز فاتورة جديدة', 'warning');
+                showToast('جديد', 'تم تجهيز فاتورة جديدة', 'warning');
             }
 
             /**
@@ -4963,7 +4963,7 @@
              * ============================================================
              */
             async function loadClientsForSuggestions() {
-                console.log('🔄 بدء جلب العملاء من Supabase...');
+                console.log('بدء جلب العملاء من Supabase...');
                 try {
                     var response = await fetch(SUPABASE_URL + '/rest/v1/clients?select=id,name,phone&order=name', {
                         headers: {
@@ -4972,21 +4972,21 @@
                         }
                     });
 
-                    console.log('📡 استجابة العملاء - الحالة:', response.status);
-                    console.log('📡 استجابة العملاء - ok:', response.ok);
+                    console.log('استجابة العملاء - الحالة:', response.status);
+                    console.log('استجابة العملاء - ok:', response.ok);
 
                     if (!response.ok) {
                         var errorText = await response.text();
-                        console.error('❌ فشل في جلب العملاء - التفاصيل:', errorText);
+                        console.error('فشل في جلب العملاء - التفاصيل:', errorText);
                         throw new Error('فشل في جلب العملاء: ' + response.status + ' - ' + errorText);
                     }
 
                     clientsList = await response.json();
-                    console.log('👤 تم جلب العملاء:', clientsList.length);
-                    console.log('📋 بيانات العملاء:', clientsList);
+                    console.log('تم جلب العملاء:', clientsList.length);
+                    console.log('بيانات العملاء:', clientsList);
 
                 } catch (error) {
-                    console.error('❌ خطأ في جلب العملاء:', error);
+                    console.error('خطأ في جلب العملاء:', error);
                     clientsList = [];
                 }
             }
@@ -5033,7 +5033,7 @@
                     html += `
                                 <div class="suggestion-item" onclick="selectClient('${client.id}', '${client.name}', '${client.phone || ''}')" data-index="${index + 1}">
                                     <span>${client.name}</span>
-                                    ${client.phone ? `<span class="client-phone">📱 ${client.phone}</span>` : ''}
+                                    ${client.phone ? `<span class="client-phone">${client.phone}</span>` : ''}
                                 </div>
                             `;
                 });
@@ -5090,7 +5090,7 @@
 
             async function addNewClient(name, phone, email) {
                 if (!name || name.trim() === '') {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال اسم العميل', 'warning');
+                    showToast('تنبيه', 'يرجى إدخال اسم العميل', 'warning');
                     return;
                 }
 
@@ -5122,12 +5122,12 @@
 
                     selectClient(clientData.id, clientData.name, clientData.phone || '');
 
-                    showToast('✅ تم الإضافة', 'تم إضافة العميل "' + name + '" بنجاح', 'success');
+                    showToast('تم الإضافة', 'تم إضافة العميل "' + name + '" بنجاح', 'success');
                     loadClientsForSuggestions();
 
                 } catch (error) {
-                    console.error('❌ خطأ:', error);
-                    showToast('❌ خطأ', 'فشل في إضافة العميل: ' + error.message, 'error');
+                    console.error('خطأ:', error);
+                    showToast('خطأ', 'فشل في إضافة العميل: ' + error.message, 'error');
                 }
             }
 
@@ -5200,11 +5200,11 @@
             async function searchInvoice() {
                 var searchTerm = searchInvoiceInput.value.trim();
                 if (!searchTerm) {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال رقم الفاتورة', 'error');
+                    showToast('تنبيه', 'يرجى إدخال رقم الفاتورة', 'error');
                     return;
                 }
 
-                showToast('🔍 بحث', 'جاري البحث عن الفاتورة...', 'warning');
+                showToast('بحث', 'جاري البحث عن الفاتورة...', 'warning');
 
                 try {
                     var response = await fetch(SUPABASE_URL + '/rest/v1/bookings?select=*', {
@@ -5239,7 +5239,7 @@
                     }
 
                     if (filteredData.length === 0) {
-                        showToast('❌ غير موجود', 'لم يتم العثور على فاتورة برقم ترتيب ' + searchTerm, 'error');
+                        showToast('غير موجود', 'لم يتم العثور على فاتورة برقم ترتيب ' + searchTerm, 'error');
                         return;
                     }
 
@@ -5256,7 +5256,7 @@
 
                     if (keys.length === 1) {
                         loadInvoiceDataFromSupabase(groupedByInvoice[keys[0]]);
-                        showToast('✅ تم العثور', 'تم العثور على ' + groupedByInvoice[keys[0]].length + ' حجز في الفاتورة ' + keys[
+                        showToast('تم العثور', 'تم العثور على ' + groupedByInvoice[keys[0]].length + ' حجز في الفاتورة ' + keys[
                             0],
                             'success');
                         return;
@@ -5273,15 +5273,15 @@
                         var choiceIndex = parseInt(choice) - 1;
                         if (choiceIndex >= 0 && choiceIndex < keys.length) {
                             loadInvoiceDataFromSupabase(groupedByInvoice[keys[choiceIndex]]);
-                            showToast('✅ تم التحميل', 'تم تحميل الفاتورة ' + keys[choiceIndex], 'success');
+                            showToast('تم التحميل', 'تم تحميل الفاتورة ' + keys[choiceIndex], 'success');
                         } else {
-                            showToast('❌ إلغاء', 'تم إلغاء الاختيار', 'warning');
+                            showToast('إلغاء', 'تم إلغاء الاختيار', 'warning');
                         }
                     }
 
                 } catch (error) {
-                    console.error('❌ خطأ:', error);
-                    showToast('❌ خطأ', 'حدث خطأ في البحث عن الفاتورة', 'error');
+                    console.error('خطأ:', error);
+                    showToast('خطأ', 'حدث خطأ في البحث عن الفاتورة', 'error');
                 }
             }
 
@@ -5292,7 +5292,7 @@
              */
             function loadInvoiceDataFromSupabase(invoiceData) {
                 if (!invoiceData || invoiceData.length === 0) {
-                    showToast('⚠️ تنبيه', 'لا توجد بيانات للتحميل', 'warning');
+                    showToast('تنبيه', 'لا توجد بيانات للتحميل', 'warning');
                     return;
                 }
 
@@ -5366,7 +5366,7 @@
                 netAmountDisplay.value = '';
                 calculateFinancials();
                 currentQRCode = null;
-                showToast('🔄 إلغاء', 'تم تفريغ النموذج بالكامل', 'warning');
+                showToast('إلغاء', 'تم تفريغ النموذج بالكامل', 'warning');
             });
 
             btnSearchInvoice.addEventListener('click', searchInvoice);
@@ -5399,25 +5399,25 @@
                 var remaining = total - discount - paid;
 
                 if (!number) {
-                    showToast('⚠️ تنبيه', 'رقم الفاتورة غير متوفر', 'error');
+                    showToast('تنبيه', 'رقم الفاتورة غير متوفر', 'error');
                     return;
                 }
                 if (!book) {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال الرقم الدفتري', 'error');
+                    showToast('تنبيه', 'يرجى إدخال الرقم الدفتري', 'error');
                     bookNumber.focus();
                     return;
                 }
                 if (!date) {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال التاريخ', 'error');
+                    showToast('تنبيه', 'يرجى إدخال التاريخ', 'error');
                     return;
                 }
                 if (!clientNameValue) {
-                    showToast('⚠️ تنبيه', 'يرجى إدخال اسم العميل أو اختياره من القائمة', 'error');
+                    showToast('تنبيه', 'يرجى إدخال اسم العميل أو اختياره من القائمة', 'error');
                     clientName.focus();
                     return;
                 }
                 if (bookings.length === 0) {
-                    showToast('⚠️ تنبيه', 'يرجى إضافة حجز واحد على الأقل', 'error');
+                    showToast('تنبيه', 'يرجى إضافة حجز واحد على الأقل', 'error');
                     propertyType.focus();
                     return;
                 }
@@ -5427,7 +5427,7 @@
                 });
 
                 if (!existingClient) {
-                    showToast('⚠️ عميل غير موجود', 'العميل "' + clientNameValue + '" غير مسجل. هل تريد إضافته؟', 'warning', [
+                    showToast('عميل غير موجود', 'العميل "' + clientNameValue + '" غير مسجل. هل تريد إضافته؟', 'warning', [
                         { label: 'إضافة', value: 'add', class: 'btn-yes' },
                         { label: 'إلغاء', value: 'cancel', class: 'btn-no' }
                     ]).then(function(result) {
@@ -5527,14 +5527,14 @@
 
                             if (response.ok) {
                                 savedCount++;
-                                console.log('✅ تم حفظ الحجز ' + (i + 1));
+                                console.log('تم حفظ الحجز ' + (i + 1));
                             } else {
                                 var errorText = await response.text();
-                                console.error('❌ خطأ في الحجز ' + (i + 1) + ':', errorText);
+                                console.error('خطأ في الحجز ' + (i + 1) + ':', errorText);
                                 errors.push('الحجز ' + (i + 1) + ': ' + response.status + ' - ' + errorText);
                             }
                         } catch (e) {
-                            console.error('❌ خطأ في الحجز ' + (i + 1) + ':', e.message);
+                            console.error('خطأ في الحجز ' + (i + 1) + ':', e.message);
                             errors.push('الحجز ' + (i + 1) + ': ' + e.message);
                         }
                     }
@@ -5543,14 +5543,14 @@
                     btnSaveInvoice.innerHTML = '<i class="fas fa-save"></i> حفظ';
 
                     if (savedCount === 0) {
-                        showToast('❌ خطأ', 'فشل في حفظ جميع الحجوزات: ' + errors.join(' | '), 'error');
+                        showToast('خطأ', 'فشل في حفظ جميع الحجوزات: ' + errors.join(' | '), 'error');
                         return;
                     }
 
                     if (errors.length > 0) {
-                        showToast('⚠️ تم الحفظ جزئياً', 'تم حفظ ' + savedCount + ' من ' + bookingsToSave.length + ' حجوزات\n' + errors.join('\n'), 'warning');
+                        showToast('تم الحفظ جزئياً', 'تم حفظ ' + savedCount + ' من ' + bookingsToSave.length + ' حجوزات\n' + errors.join('\n'), 'warning');
                     } else {
-                        showToast('✅ تم الحفظ', 'تم حفظ الفاتورة بنجاح في Supabase!', 'success', [
+                        showToast('تم الحفظ', 'تم حفظ الفاتورة بنجاح في Supabase!', 'success', [
                             { label: 'معاينة', value: 'preview', class: 'btn-yes' },
                             { label: 'لا', value: 'no', class: 'btn-no' }
                         ]).then(function(result) {
@@ -5562,8 +5562,8 @@
                     }
 
                 } catch (error) {
-                    console.error('❌ خطأ:', error);
-                    showToast('❌ خطأ', 'حدث خطأ في حفظ الفاتورة: ' + error.message, 'error');
+                    console.error('خطأ:', error);
+                    showToast('خطأ', 'حدث خطأ في حفظ الفاتورة: ' + error.message, 'error');
                     btnSaveInvoice.disabled = false;
                     btnSaveInvoice.innerHTML = '<i class="fas fa-save"></i> حفظ';
                 }
@@ -5613,21 +5613,21 @@
              * لأنه أصلاً بيكون حصل من زمان قبل ما نوصل هنا)
              * ============================================================
              */
-            console.log('🏕️ منتجع حياله - فاتورة المبيعات (Supabase Auth)');
-            console.log('📌 Ctrl+F للبحث عن فاتورة');
-            console.log('📌 Ctrl+P لمعاينة الطباعة');
-            console.log('📌 Ctrl+Enter للحفظ');
-            console.log('📊 Supabase URL:', SUPABASE_URL);
-            console.log('👤 المستخدم:', user.name || 'غير معروف');
-            console.log('🔑 الدور:', user.role || 'user');
-            console.log('✅ النظام جاهز للعمل مع Supabase Auth');
-            console.log('🎨 تصميم فاتورة راقٍ بطابع محاسبي احترافي');
-            console.log('📁 زر "حفظ PDF" ينزّل الملف مباشرة على الجهاز باسم العميل، بدون فتح أي معاينة');
+            console.log('منتجع حياله - فاتورة المبيعات (Supabase Auth)');
+            console.log('Ctrl+F للبحث عن فاتورة');
+            console.log('Ctrl+P لمعاينة الطباعة');
+            console.log('Ctrl+Enter للحفظ');
+            console.log('Supabase URL:', SUPABASE_URL);
+            console.log('المستخدم:', user.name || 'غير معروف');
+            console.log('الدور:', user.role || 'user');
+            console.log('النظام جاهز للعمل مع Supabase Auth');
+            console.log('تصميم فاتورة راقٍ بطابع محاسبي احترافي');
+            console.log('زر "حفظ PDF" ينزّل الملف مباشرة على الجهاز باسم العميل، بدون فتح أي معاينة');
 
             // ===== تحميل العملاء والعقارات =====
             loadClientsForSuggestions();
             loadProperties();
-            console.log('🔄 تم تحميل العملاء والعقارات');
+            console.log('تم تحميل العملاء والعقارات');
 
             // ===== تجهيز شعار المنتجع مسبقًا (Base64) لضمان ظهوره دائمًا
             // في المعاينة وملف PDF دون تأخير عند أول استخدام =====
@@ -5638,9 +5638,9 @@
     <!-- ===== التحقق من وجود user بعد التهيئة ===== -->
     <script>
         if (!window.currentUser || !window.currentUser.email) {
-            console.warn('⚠️ انتظر التحقق من الجلسة...');
+            console.warn('انتظر التحقق من الجلسة...');
         } else {
-            console.log('✅ المستخدم جاهز:', window.currentUser.name);
+            console.log('المستخدم جاهز:', window.currentUser.name);
         }
     </script>
 

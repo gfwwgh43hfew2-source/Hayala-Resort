@@ -46,17 +46,17 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في clients.html...');
+                console.log('التحقق من الجلسة في clients.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
                 if (error || !session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -66,13 +66,13 @@
                     .single();
 
                 if (profileError || !profile) {
-                    console.warn('⚠️ تعذّر جلب بيانات البروفايل');
+                    console.warn('تعذّر جلب بيانات البروفايل');
                     await supabaseClient.auth.signOut();
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم
                 window.currentUser = {
@@ -82,10 +82,10 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 window.location.replace('login.html');
             }
         })();

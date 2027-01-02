@@ -46,17 +46,17 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في client-payments.html...');
+                console.log('التحقق من الجلسة في client-payments.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
                 if (error || !session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -66,13 +66,13 @@
                     .single();
 
                 if (profileError || !profile) {
-                    console.warn('⚠️ تعذّر جلب بيانات البروفايل');
+                    console.warn('تعذّر جلب بيانات البروفايل');
                     await supabaseClient.auth.signOut();
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم
                 window.currentUser = {
@@ -82,10 +82,10 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 window.location.replace('login.html');
             }
         })();
@@ -1076,7 +1076,7 @@
                         <span class="badge" id="countBadge">0</span>
                     </h2>
                     <div>
-                        <input type="text" id="searchInput" placeholder="🔍 بحث عن عميل..." class="form-control" style="width:220px;padding:6px 12px;font-size:0.7rem;" oninput="filterTable()">
+                        <input type="text" id="searchInput" placeholder="بحث عن عميل..." class="form-control" style="width:220px;padding:6px 12px;font-size:0.7rem;" oninput="filterTable()">
                     </div>
                 </div>
                 <div class="card-body">
@@ -1331,7 +1331,7 @@
                 displayPayments(payments);
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 container.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-exclamation-triangle" style="color:var(--rust);"></i>
@@ -1442,7 +1442,7 @@
          * ============================================================
          */
         async function deletePayment(id) {
-            if (!confirm('⚠️ هل أنت متأكد من حذف هذه الدفعة؟')) {
+            if (!confirm('هل أنت متأكد من حذف هذه الدفعة؟')) {
                 return;
             }
 
@@ -1457,7 +1457,7 @@
 
                 if (!response.ok) {
                     var errorText = await response.text();
-                    console.error('❌ خطأ في الحذف:', errorText);
+                    console.error('خطأ في الحذف:', errorText);
                     throw new Error('فشل في حذف الدفعة: ' + response.status);
                 }
 
@@ -1469,11 +1469,11 @@
                     } catch (e) { console.warn('تعذّر حذف السند المرتبط:', e); }
                 }
 
-                showToast('✅ تم الحذف', 'تم حذف الدفعة بنجاح', 'success');
+                showToast('تم الحذف', 'تم حذف الدفعة بنجاح', 'success');
                 await loadData();
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 showToast('خطأ', 'فشل في حذف الدفعة: ' + error.message, 'error');
             }
         }
@@ -1492,11 +1492,11 @@
          * رسالة الترحيب في Console
          * ============================================================
          */
-        console.log('💳 صفحة سجل دفعات العملاء - منتجع حياله');
-        console.log('📊 Supabase URL:', SUPABASE_URL);
-        console.log('👤 المستخدم:', user.name || 'غير معروف');
-        console.log('✅ جاهزة للعمل');
-        console.log('📌 ملاحظة: هذه الصفحة لعرض سجل الدفعات وحذفها فقط');
+        console.log('صفحة سجل دفعات العملاء - منتجع حياله');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('المستخدم:', user.name || 'غير معروف');
+        console.log('جاهزة للعمل');
+        console.log('ملاحظة: هذه الصفحة لعرض سجل الدفعات وحذفها فقط');
     </script>
 
     <script src="reports-menu.js"></script>

@@ -113,7 +113,7 @@
         }
         cur.opening = opening;
         cur.remaining = opening + cur.due - cur.paid;
-        return cur;
+        return settle(cur);
     }
 
     /* جدول كل السنوات مع الرصيد التراكمي بعد كل سنة */
@@ -129,8 +129,19 @@
             t.opening = running;
             t.remaining = running + t.due - t.paid;
             running = t.remaining;
-            return t;
+            return settle(t);
         });
+    }
+
+    /* عرض التصفية: المقدَّم من سنة سابقة يُحسب مسدَّدًا، ولا يظهر رصيد سالب */
+    function settle(r) {
+        r.left = r.remaining > 0.005 ? r.remaining : 0;
+        r.excess = r.remaining < -0.005 ? -r.remaining : 0;
+        r.credit = Math.max(0, -r.opening);
+        r.debt = Math.max(0, r.opening);
+        r.settled = Math.max(0, r.due + r.debt - r.left);
+        r.closed = !r.left && r.due + r.debt > 0;
+        return r;
     }
 
     global.AbuZaidCalc = {

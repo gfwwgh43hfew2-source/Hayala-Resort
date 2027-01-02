@@ -809,29 +809,29 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
         var SUPABASE_ANON_KEY = 'sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa';
         var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
  
-        console.log('🚀 بدء تشغيل صفحة تسجيل الدخول');
-        console.log('📡 Supabase URL:', SUPABASE_URL);
-        console.log('🔑 Supabase Key:', SUPABASE_ANON_KEY.substring(0, 20) + '...');
+        console.log('بدء تشغيل صفحة تسجيل الدخول');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('Supabase Key:', SUPABASE_ANON_KEY.substring(0, 20) + '...');
  
         // ============================================================
         // التحقق من الجلسة - مع التحقق من وجود البروفايل
         // ============================================================
         (async function checkExistingSession() {
-            console.log('🔍 التحقق من وجود جلسة سابقة...');
+            console.log('التحقق من وجود جلسة سابقة...');
             
             try {
                 var { data: sessionData, error: sessionError } = await supabaseClient.auth.getSession();
                 
                 if (sessionError) {
-                    console.log('❌ خطأ في التحقق من الجلسة:', sessionError);
+                    console.log('خطأ في التحقق من الجلسة:', sessionError);
                     return;
                 }
                 
                 if (sessionData && sessionData.session) {
-                    console.log('✅ توجد جلسة سابقة للمستخدم:', sessionData.session.user.email);
+                    console.log('توجد جلسة سابقة للمستخدم:', sessionData.session.user.email);
                     
                     // ===== نتحقق من وجود البروفايل قبل التحويل =====
-                    console.log('🔄 التحقق من وجود البروفايل قبل التحويل...');
+                    console.log('التحقق من وجود البروفايل قبل التحويل...');
                     
                     var { data: profile, error: profileError } = await supabaseClient
                         .from('profiles')
@@ -840,19 +840,19 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                         .single();
                     
                     if (profileError || !profile) {
-                        console.warn('⚠️ لا يوجد بروفايل للمستخدم، سيتم تسجيل الخروج');
+                        console.warn('لا يوجد بروفايل للمستخدم، سيتم تسجيل الخروج');
                         await supabaseClient.auth.signOut();
-                        console.log('🚪 تم تسجيل الخروج، البقاء في صفحة تسجيل الدخول');
+                        console.log('تم تسجيل الخروج، البقاء في صفحة تسجيل الدخول');
                         return;
                     }
                     
-                    console.log('✅ البروفايل موجود، جاري التحويل إلى لوحة التحكم...');
+                    console.log('البروفايل موجود، جاري التحويل إلى لوحة التحكم...');
                     window.location.href = 'index.html';
                 } else {
                     console.log('ℹ️ لا توجد جلسة سابقة، المستخدم غير مسجل الدخول');
                 }
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 // نبقى في صفحة تسجيل الدخول
             }
         })();
@@ -946,12 +946,12 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
             var email = document.getElementById('email').value.trim();
             var password = passwordInput.value.trim();
  
-            console.log('📝 محاولة تسجيل الدخول...');
-            console.log('📧 البريد الإلكتروني:', email);
-            console.log('🔑 كلمة المرور: [تم إخفاؤها]');
+            console.log('محاولة تسجيل الدخول...');
+            console.log('البريد الإلكتروني:', email);
+            console.log('كلمة المرور: [تم إخفاؤها]');
  
             if (!email || !password) {
-                console.warn('⚠️ حقول فارغة - البريد:', !!email, 'كلمة المرور:', !!password);
+                console.warn('حقول فارغة - البريد:', !!email, 'كلمة المرور:', !!password);
                 showMessage('الرجاء ملء جميع الحقول', 'error');
                 return;
             }
@@ -960,18 +960,18 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
             loadingSpinner.style.display = 'flex';
             hideMessage();
  
-            console.log('🔄 جاري إرسال طلب تسجيل الدخول إلى Supabase...');
+            console.log('جاري إرسال طلب تسجيل الدخول إلى Supabase...');
  
             // ===== تسجيل الدخول عن طريق Supabase Auth =====
             supabaseClient.auth.signInWithPassword({ email: email, password: password })
                 .then(async function(result) {
-                    console.log('📩 استجابة Supabase Auth:');
-                    console.log('✅ نجاح:', !!result.data);
-                    console.log('❌ خطأ:', result.error);
+                    console.log('استجابة Supabase Auth:');
+                    console.log('نجاح:', !!result.data);
+                    console.log('خطأ:', result.error);
  
                     if (result.error) {
-                        console.error('❌ فشل تسجيل الدخول - خطأ:', result.error);
-                        console.log('📋 تفاصيل الخطأ:', {
+                        console.error('فشل تسجيل الدخول - خطأ:', result.error);
+                        console.log('تفاصيل الخطأ:', {
                             name: result.error.name,
                             message: result.error.message,
                             status: result.error.status
@@ -980,16 +980,16 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                         return;
                     }
  
-                    console.log('✅ تسجيل الدخول ناجح!');
-                    console.log('👤 بيانات المستخدم:', {
+                    console.log('تسجيل الدخول ناجح!');
+                    console.log('بيانات المستخدم:', {
                         id: result.data.user.id,
                         email: result.data.user.email,
                         created_at: result.data.user.created_at
                     });
  
                     // ===== محاولة جلب البروفايل من جدول profiles =====
-                    console.log('🔄 جاري جلب بيانات البروفايل من جدول profiles...');
-                    console.log('🆔 معرف المستخدم:', result.data.user.id);
+                    console.log('جاري جلب بيانات البروفايل من جدول profiles...');
+                    console.log('معرف المستخدم:', result.data.user.id);
  
                     var { data: profile, error: profileError } = await supabaseClient
                         .from('profiles')
@@ -997,13 +997,13 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                         .eq('id', result.data.user.id)
                         .single();
  
-                    console.log('📋 نتيجة جلب البروفايل:');
-                    console.log('📊 البيانات:', profile);
-                    console.log('❌ الخطأ:', profileError);
+                    console.log('نتيجة جلب البروفايل:');
+                    console.log('البيانات:', profile);
+                    console.log('الخطأ:', profileError);
  
                     if (profileError) {
-                        console.error('❌ خطأ في جلب البروفايل:', profileError);
-                        console.log('📋 تفاصيل خطأ البروفايل:', {
+                        console.error('خطأ في جلب البروفايل:', profileError);
+                        console.log('تفاصيل خطأ البروفايل:', {
                             code: profileError.code,
                             message: profileError.message,
                             details: profileError.details,
@@ -1019,21 +1019,21 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                         }
                         showMessage(errorMsg, 'error');
                         
-                        console.log('🚪 جاري تسجيل الخروج بسبب خطأ في البروفايل...');
+                        console.log('جاري تسجيل الخروج بسبب خطأ في البروفايل...');
                         await supabaseClient.auth.signOut();
                         return;
                     }
  
                     if (!profile) {
-                        console.warn('⚠️ لا يوجد بروفايل للمستخدم!');
+                        console.warn('لا يوجد بروفايل للمستخدم!');
                         showMessage('لا يوجد بروفايل لهذا الحساب، يرجى التواصل مع الدعم', 'error');
-                        console.log('🚪 جاري تسجيل الخروج...');
+                        console.log('جاري تسجيل الخروج...');
                         await supabaseClient.auth.signOut();
                         return;
                     }
  
-                    console.log('✅ تم جلب البروفايل بنجاح!');
-                    console.log('📊 بيانات البروفايل:', {
+                    console.log('تم جلب البروفايل بنجاح!');
+                    console.log('بيانات البروفايل:', {
                         id: profile.id,
                         email: profile.email,
                         name: profile.name,
@@ -1044,43 +1044,43 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                         updated_at: profile.updated_at
                     });
  
-                    // ===== 🆕 حفظ بيانات المستخدم في localStorage =====
+                    // ===== حفظ بيانات المستخدم في localStorage =====
                     localStorage.setItem('user_role', profile.role || 'viewer');
                     localStorage.setItem('user_name', profile.name || result.data.user.email);
                     localStorage.setItem('user_email', result.data.user.email);
                     localStorage.setItem('user_id', result.data.user.id);
                     localStorage.setItem('user_status', profile.status || 'active');
 
-                    console.log('💾 تم حفظ بيانات المستخدم في localStorage:');
+                    console.log('تم حفظ بيانات المستخدم في localStorage:');
                     console.log('   - الدور:', localStorage.getItem('user_role'));
                     console.log('   - الاسم:', localStorage.getItem('user_name'));
                     console.log('   - البريد:', localStorage.getItem('user_email'));
  
                     // ===== التحقق من الحالة =====
                     if (profile.status && (profile.status === 'inactive' || profile.status === 'suspended')) {
-                        console.warn('⚠️ الحساب غير مفعل - الحالة:', profile.status);
+                        console.warn('الحساب غير مفعل - الحالة:', profile.status);
                         showMessage('الحساب غير مفعل، يرجى التواصل مع الدعم', 'error');
-                        console.log('🚪 جاري تسجيل الخروج...');
+                        console.log('جاري تسجيل الخروج...');
                         await supabaseClient.auth.signOut();
                         return;
                     }
  
-                    console.log('✅ الحساب مفعل - الحالة:', profile.status || 'غير محدد');
-                    console.log('👤 تم تسجيل الدخول بنجاح للمستخدم:', profile.name || profile.email);
-                    console.log('🔑 الدور:', profile.role);
+                    console.log('الحساب مفعل - الحالة:', profile.status || 'غير محدد');
+                    console.log('تم تسجيل الدخول بنجاح للمستخدم:', profile.name || profile.email);
+                    console.log('الدور:', profile.role);
  
-                    showMessage('✅ تم تسجيل الدخول بنجاح! جاري التحويل...', 'success');
+                    showMessage('تم تسجيل الدخول بنجاح! جاري التحويل...', 'success');
                     document.getElementById('welcomeName').textContent = profile.name || '';
                     document.getElementById('welcome').classList.add('show');
  
                     setTimeout(function() {
-                        console.log('🔄 جاري التحويل إلى لوحة التحكم (index.html)');
+                        console.log('جاري التحويل إلى لوحة التحكم (index.html)');
                         window.location.href = 'index.html';
                     }, 2000);
                 })
                 .catch(function(error) {
-                    console.error('❌ خطأ غير متوقع:', error);
-                    console.log('📋 تفاصيل الخطأ غير المتوقع:', {
+                    console.error('خطأ غير متوقع:', error);
+                    console.log('تفاصيل الخطأ غير المتوقع:', {
                         name: error.name,
                         message: error.message,
                         stack: error.stack
@@ -1090,7 +1090,7 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                 .finally(function() {
                     loginBtn.style.display = 'flex';
                     loadingSpinner.style.display = 'none';
-                    console.log('🏁 انتهت محاولة تسجيل الدخول');
+                    console.log('انتهت محاولة تسجيل الدخول');
                 });
         });
  
@@ -1105,7 +1105,7 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
                 : '<i class="fas fa-circle-exclamation"></i>';
             messageDiv.innerHTML = icon + '<span>' + text + '</span>';
             messageDiv.className = 'message ' + type;
-            console.log('📢 عرض رسالة:', type, '-', text);
+            console.log('عرض رسالة:', type, '-', text);
         }
  
         function hideMessage() {
@@ -1133,12 +1133,12 @@ body{display:block!important;padding:0!important;overflow-x:hidden}
          * رسالة الترحيب في Console
          * ============================================================
          */
-        console.log('🏕️ منتجع حياله - تسجيل الدخول (Supabase Auth)');
-        console.log('💡 نصائح:');
+        console.log('منتجع حياله - تسجيل الدخول (Supabase Auth)');
+        console.log('نصائح:');
         console.log('   - افتح F12 → Console لرؤية تفاصيل كل خطوة');
         console.log('   - استخدم البريد: abozied@hayala.com');
         console.log('   - تأكد من وجود السطر في جدول profiles');
-        console.log('📞 للدعم: تحقق من Console لمزيد من التفاصيل');
+        console.log('للدعم: تحقق من Console لمزيد من التفاصيل');
     </script>
  
 <script src="pwa.js"></script>

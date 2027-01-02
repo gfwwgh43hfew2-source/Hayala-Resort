@@ -46,17 +46,17 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في expenses.html...');
+                console.log('التحقق من الجلسة في expenses.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
                 if (error || !session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -66,13 +66,13 @@
                     .single();
 
                 if (profileError || !profile) {
-                    console.warn('⚠️ تعذّر جلب بيانات البروفايل');
+                    console.warn('تعذّر جلب بيانات البروفايل');
                     await supabaseClient.auth.signOut();
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم
                 window.currentUser = {
@@ -82,10 +82,10 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 window.location.replace('login.html');
             }
         })();
@@ -1692,7 +1692,7 @@
                         <span class="badge" id="countBadge">0</span>
                     </h2>
                     <div>
-                        <input type="text" id="searchInput" placeholder="🔍 بحث عن مصروف..." class="form-control" style="width:220px;padding:6px 12px;font-size:0.7rem;" oninput="filterTable()">
+                        <input type="text" id="searchInput" placeholder="بحث عن مصروف..." class="form-control" style="width:220px;padding:6px 12px;font-size:0.7rem;" oninput="filterTable()">
                     </div>
                 </div>
                 <div class="card-body">
@@ -1720,11 +1720,11 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>📅 التاريخ <span class="required">*</span></label>
+                        <label>التاريخ <span class="required">*</span></label>
                         <input type="date" class="form-control" id="expenseDate" required />
                     </div>
                     <div class="form-group">
-                        <label>📆 اليوم <span class="required">*</span></label>
+                        <label>اليوم <span class="required">*</span></label>
                         <select class="form-control" id="expenseDay" required>
                             <option value="">اختر اليوم</option>
                             <option value="الأحد">الأحد</option>
@@ -1740,7 +1740,7 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>🏠 العقار <span class="required">*</span></label>
+                        <label>العقار <span class="required">*</span></label>
                         <select class="form-control" id="expenseProperty" required>
                             <option value="">اختر العقار</option>
                             <option value="شاليه رقم 1">شاليه رقم 1</option>
@@ -1752,7 +1752,7 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label>📂 قسم النفقات <span class="required">*</span></label>
+                        <label>قسم النفقات <span class="required">*</span></label>
                         <select class="form-control" id="expenseCategory" required>
                             <option value="">اختر القسم</option>
                             <option value="رواتب">رواتب</option>
@@ -1771,18 +1771,24 @@
                 </div>
 
                 <div class="form-group">
-                    <label>📝 البيان / التفصيل <span class="required">*</span></label>
+                    <label>البيان / التفصيل <span class="required">*</span></label>
                     <input type="text" class="form-control" id="expenseDescription" placeholder="مثال: راتب حارس أمن - شهر يوليو" required />
                 </div>
 
                 <div class="form-group">
-                    <label>💵 المبلغ الإجمالي (ر.س) <span class="required">*</span></label>
+                    <label>المبلغ الإجمالي (ر.س) <span class="required">*</span></label>
                     <input type="number" class="form-control" id="expenseTotal" placeholder="مثال: 2000" required step="0.01" min="0" />
                 </div>
 
                 <div class="form-group">
-                    <label>📌 ملاحظات</label>
+                    <label>ملاحظات</label>
                     <input type="text" class="form-control" id="expenseNotes" placeholder="ملاحظات إضافية..." />
+                </div>
+
+                <div class="form-group">
+                    <label for="expenseFile">المستند (صورة أو PDF حتى 10 ميجا)</label>
+                    <input type="file" class="form-control" id="expenseFile" accept="image/*,application/pdf" />
+                    <small id="expenseFileHint"></small>
                 </div>
 
                 <div id="formMessage" class="message"></div>
@@ -1811,7 +1817,7 @@
                         <div class="company-details">
                             <h2>منتجع حياله - القصيم</h2>
                             <p>النظام المالي والإداري لإدارة منتجع وشاليهات حيالة القصيم</p>
-                            <p style="font-size:0.5rem;color:var(--ink-mute);">📍 القصيم/ بريدة - حي الخليج · 📱 +966509982400</p>
+                            <p style="font-size:0.5rem;color:var(--ink-mute);">القصيم/ بريدة - حي الخليج · +966509982400</p>
                         </div>
                     </div>
                     <div class="invoice-number">
@@ -1820,20 +1826,20 @@
                     </div>
                 </div>
                 <div class="invoice-details">
-                    <div class="detail-item"><span class="label">🏠 العقار</span><span class="value" id="invProperty">-</span></div>
-                    <div class="detail-item"><span class="label">📂 قسم النفقات</span><span class="value" id="invCategory">-</span></div>
-                    <div class="detail-item"><span class="label">📝 البيان</span><span class="value" id="invDescription">-</span></div>
-                    <div class="detail-item"><span class="label">📌 ملاحظات</span><span class="value" id="invNotes">-</span></div>
+                    <div class="detail-item"><span class="label">العقار</span><span class="value" id="invProperty">-</span></div>
+                    <div class="detail-item"><span class="label">قسم النفقات</span><span class="value" id="invCategory">-</span></div>
+                    <div class="detail-item"><span class="label">البيان</span><span class="value" id="invDescription">-</span></div>
+                    <div class="detail-item"><span class="label">ملاحظات</span><span class="value" id="invNotes">-</span></div>
                 </div>
                 <table class="invoice-table">
                     <thead><tr><th>البيان</th><th>المبلغ</th></tr></thead>
                     <tbody>
                         <tr><td id="invDesc">-</td><td id="invSubTotal">-</td></tr>
-                        <tr class="total-row"><td style="text-align:left;"><strong>💵 المبلغ الإجمالي</strong></td><td class="value" id="invTotal">-</td></tr>
+                        <tr class="total-row"><td style="text-align:left;"><strong>المبلغ الإجمالي</strong></td><td class="value" id="invTotal">-</td></tr>
                     </tbody>
                 </table>
                 <div class="invoice-footer">
-                    <div><p>📌 ملاحظات: <span id="invNotesFooter">-</span></p></div>
+                    <div><p>ملاحظات: <span id="invNotesFooter">-</span></p></div>
                     <div class="signature">
                         <p>توقيع المستلم</p>
                         <div class="line"></div>
@@ -2025,10 +2031,15 @@
                 }
 
                 allExpenses = await response.json();
+
+                // مستندات فواتير المشتريات تظهر على المصروف المرتبط بها
+                purchaseDocs = {};
+                var pd = await supabaseClient.from('purchase_invoices').select('expense_id,receipt_path');
+                (pd.data || []).forEach(function(x) { if (x.expense_id && x.receipt_path) purchaseDocs[x.expense_id] = x.receipt_path; });
                 displayData(allExpenses);
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 kpiContainer.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-exclamation-triangle" style="color:var(--rust);"></i>
@@ -2092,22 +2103,22 @@
             kpiContainer.innerHTML = `
                 <div class="kpi-grid">
                     <div class="kpi-card">
-                        <span class="icon">💰</span>
+                        <span class="icon"><i class="fas fa-sack-dollar"></i></span>
                         <div class="number">${totalExpenses.toLocaleString()} ر.س</div>
                         <div class="label">إجمالي المصاريف</div>
                     </div>
                     <div class="kpi-card">
-                        <span class="icon">👤</span>
+                        <span class="icon"><i class="fas fa-user"></i></span>
                         <div class="number">${totalSalaries.toLocaleString()} ر.س</div>
                         <div class="label">الرواتب</div>
                     </div>
                     <div class="kpi-card">
-                        <span class="icon">🔧</span>
+                        <span class="icon"><i class="fas fa-wrench"></i></span>
                         <div class="number">${totalMaintenance.toLocaleString()} ر.س</div>
                         <div class="label">الصيانة</div>
                     </div>
                     <div class="kpi-card electricity">
-                        <span class="icon">🔌</span>
+                        <span class="icon"><i class="fas fa-plug"></i></span>
                         <div class="number">${totalElectricity.toLocaleString()} ر.س</div>
                         <div class="label">الكهرباء</div>
                     </div>
@@ -2116,7 +2127,7 @@
                     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
                         ${sortedProps.slice(0, 4).map(([name, amount]) => `
                             <span style="background:var(--surface-muted);padding:4px 12px;border-radius:50px;font-size:0.6rem;color:var(--ink-soft);border:1px solid var(--line);">
-                                🏠 ${name}: <strong style="color:var(--ink);">${amount.toLocaleString()} ر.س</strong>
+                                ${name}: <strong style="color:var(--ink);">${amount.toLocaleString()} ر.س</strong>
                             </span>
                         `).join('')}
                     </div>
@@ -2149,6 +2160,7 @@
                             <th>البيان</th>
                             <th>المبلغ</th>
                             <th>ملاحظات</th>
+                            <th>المستند</th>
                             <th>إجراءات</th>
                         </tr>
                     </thead>
@@ -2170,6 +2182,7 @@
                         <td style="text-align:right;font-size:0.85rem;">${item.description || '-'}</td>
                         <td style="font-weight:700;color:var(--accent-ink);font-size:0.9rem;">${total.toLocaleString()} ر.س</td>
                         <td style="font-size:0.85rem;">${item.notes || '-'}</td>
+                        <td>${docPath(item) ? `<button class="btn-edit" onclick="openDoc('${item.id}')" title="عرض المستند"><i class="fas fa-paperclip"></i></button>` : '-'}</td>
                         <td>
                             <div class="actions-cell">
                                 <button class="btn-edit" onclick="editExpense('${item.id}')" title="تعديل">
@@ -2193,7 +2206,7 @@
             `;
 
             tableContainer.innerHTML = html +
-                `<div class="table-note" style="text-align:center;color:var(--ink-mute);font-size:0.65rem;padding:12px 0 4px;opacity:0.6;">📌 يعرض آخر 100 سجل · مرتب حسب تاريخ الإضافة (الأحدث أولاً) · إجمالي المصاريف: ${totalExpenses.toLocaleString()} ر.س</div>`;
+                `<div class="table-note" style="text-align:center;color:var(--ink-mute);font-size:0.65rem;padding:12px 0 4px;opacity:0.6;">يعرض آخر 100 سجل · مرتب حسب تاريخ الإضافة (الأحدث أولاً) · إجمالي المصاريف: ${totalExpenses.toLocaleString()} ر.س</div>`;
         }
 
         function getBadgeClass(category) {
@@ -2240,12 +2253,30 @@
          * فتح نموذج الإضافة
          * ============================================================
          */
+        var purchaseDocs = {};
+        function docPath(item) { return item.receipt_path || purchaseDocs[item.id] || ''; }
+
+        async function openDoc(id) {
+            var item = allExpenses.find(function(e) { return e.id === id; });
+            if (!item || !docPath(item)) return;
+            var win = window.open('', '_blank'); // قبل await حتى لا يمنعها المتصفح
+            var r = await supabaseClient.storage.from('receipts').createSignedUrl(docPath(item), 3600);
+            if (r.error) { if (win) win.close(); showToast('خطأ', 'تعذّر فتح المستند', 'error'); return; }
+            if (win) win.location = r.data.signedUrl; else location.href = r.data.signedUrl;
+        }
+
+        async function receiptRequired() {
+            var r = await supabaseClient.from('app_settings').select('value').eq('key', 'allow_save_without_receipt').maybeSingle();
+            return !!(r.data && r.data.value === 'false');
+        }
+
         function openAddModal() {
             currentEditIndex = -1;
             document.getElementById('editIndex').value = '-1';
             document.getElementById('modalTitle').textContent = 'إضافة مصروف جديد';
             document.getElementById('saveBtn').innerHTML = '<i class="fas fa-save"></i> حفظ';
             document.getElementById('expenseForm').reset();
+            document.getElementById('expenseFileHint').textContent = '';
             document.getElementById('formMessage').className = 'message';
 
             var today = new Date().toISOString().split('T')[0];
@@ -2278,6 +2309,8 @@
             document.getElementById('expenseDescription').value = item.description || '';
             document.getElementById('expenseTotal').value = item.total || '';
             document.getElementById('expenseNotes').value = item.notes || '';
+            document.getElementById('expenseFile').value = '';
+            document.getElementById('expenseFileHint').textContent = docPath(item) ? 'يوجد مستند محفوظ، اختر ملفًا فقط لو عايز تغيّره' : '';
 
             document.getElementById('formMessage').className = 'message';
             document.getElementById('expenseModal').classList.add('show');
@@ -2312,7 +2345,7 @@
             var notes = document.getElementById('expenseNotes').value.trim();
 
             if (!date || !day || !property || !category || !description || total <= 0) {
-                showFormMessage('⚠️ الرجاء ملء جميع الحقول المطلوبة', 'error');
+                showFormMessage('الرجاء ملء جميع الحقول المطلوبة', 'error');
                 return;
             }
 
@@ -2327,11 +2360,32 @@
                 updated_at: new Date().toISOString()
             };
 
+            var file = document.getElementById('expenseFile').files[0];
+            var old = isEdit ? allExpenses.find(function(e) { return String(e.id) === editId; }) : null;
+            if (file && file.size > 10 * 1024 * 1024) {
+                showFormMessage('حجم المستند أكبر من 10 ميجا', 'error');
+                return;
+            }
+
             var saveBtn = document.getElementById('saveBtn');
             saveBtn.disabled = true;
             saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+            var uploaded = '';
 
             try {
+                if (!file && !(old && docPath(old)) && await receiptRequired()) {
+                    throw new Error('لازم ترفق مستند المصروف');
+                }
+                if (file) {
+                    var ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+                    var path = 'expenses/' + date.slice(0, 4) + '/' + Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+                    var up = await supabaseClient.storage.from('receipts').upload(path, file, { contentType: file.type || undefined });
+                    if (up.error) throw new Error('تعذّر رفع المستند: ' + up.error.message);
+                    uploaded = path;
+                    data.receipt_path = path;
+                    data.receipt_name = file.name;
+                }
+
                 var url = SUPABASE_URL + '/rest/v1/' + TABLE_NAME;
                 var method = 'POST';
                 var body = data;
@@ -2353,20 +2407,24 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error('فشل في حفظ البيانات');
+                    var err = await response.json().catch(function() { return {}; });
+                    throw new Error(err.message || 'فشل في حفظ البيانات');
                 }
 
+                if (uploaded && old && old.receipt_path) await supabaseClient.storage.from('receipts').remove([old.receipt_path]);
+                uploaded = '';
                 closeModal();
                 showToast(
-                    isEdit ? '✅ تم التعديل' : '✅ تم الإضافة',
+                    isEdit ? 'تم التعديل' : 'تم الإضافة',
                     isEdit ? 'تم تحديث بيانات المصروف بنجاح' : 'تم إضافة المصروف بنجاح',
                     'success'
                 );
                 loadExpenses();
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
-                showFormMessage('❌ حدث خطأ: ' + error.message, 'error');
+                console.error('خطأ:', error);
+                if (uploaded) await supabaseClient.storage.from('receipts').remove([uploaded]);
+                showFormMessage('حدث خطأ: ' + error.message, 'error');
             }
 
             saveBtn.disabled = false;
@@ -2410,11 +2468,12 @@
                     throw new Error('فشل في حذف المصروف');
                 }
 
-                showToast('✅ تم الحذف', 'تم حذف المصروف بنجاح', 'success');
+                if (item.receipt_path) await supabaseClient.storage.from('receipts').remove([item.receipt_path]);
+                showToast('تم الحذف', 'تم حذف المصروف بنجاح', 'success');
                 loadExpenses();
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 showToast('خطأ', 'فشل في حذف المصروف', 'error');
             }
         }
@@ -2486,10 +2545,10 @@
             if (e.target === this) closePrintDialog();
         });
 
-        console.log('💰 صفحة المصاريف والتشغيل - منتجع حياله');
-        console.log('📊 Supabase URL:', SUPABASE_URL);
-        console.log('👤 المستخدم:', user.name || 'غير معروف');
-        console.log('✅ جاهزة للعمل');
+        console.log('صفحة المصاريف والتشغيل - منتجع حياله');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('المستخدم:', user.name || 'غير معروف');
+        console.log('جاهزة للعمل');
     </script>
 
     <script src="reports-menu.js"></script>

@@ -46,17 +46,17 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في client-accounts.html...');
+                console.log('التحقق من الجلسة في client-accounts.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
                 if (error || !session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -66,13 +66,13 @@
                     .single();
 
                 if (profileError || !profile) {
-                    console.warn('⚠️ تعذّر جلب بيانات البروفايل');
+                    console.warn('تعذّر جلب بيانات البروفايل');
                     await supabaseClient.auth.signOut();
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم
                 window.currentUser = {
@@ -82,10 +82,10 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 window.location.replace('login.html');
             }
         })();
@@ -1225,7 +1225,7 @@
                         <span class="badge" id="countBadge">0</span>
                     </h2>
                     <div>
-                        <input type="text" id="searchInput" placeholder="🔍 بحث عن عميل..." class="form-control" style="width:220px;padding:6px 12px;font-size:0.7rem;" oninput="filterTable()">
+                        <input type="text" id="searchInput" placeholder="بحث عن عميل..." class="form-control" style="width:220px;padding:6px 12px;font-size:0.7rem;" oninput="filterTable()">
                     </div>
                 </div>
                 <div class="card-body">
@@ -1255,8 +1255,8 @@
             user = window.currentUser || {};
 
             if (user && user.email) {
-                console.log('👤 مستخدم نشط:', user.name || user.email);
-                console.log('🔑 الدور:', user.role || 'user');
+                console.log('مستخدم نشط:', user.name || user.email);
+                console.log('الدور:', user.role || 'user');
                 return;
             }
 
@@ -1427,7 +1427,7 @@
                 }
 
                 var bookings = await response.json();
-                console.log('📊 تم جلب الحجوزات:', bookings.length);
+                console.log('تم جلب الحجوزات:', bookings.length);
 
                 // جلب دفعات العملاء
                 var paymentsResponse = await fetch(SUPABASE_URL + '/rest/v1/client_payments?select=*', {
@@ -1438,7 +1438,7 @@
                 });
 
                 payments = paymentsResponse.ok ? await paymentsResponse.json() : [];
-                console.log('💳 تم جلب الدفعات:', payments.length);
+                console.log('تم جلب الدفعات:', payments.length);
 
                 // تجميع حسابات العملاء
                 var clientMap = {};
@@ -1499,7 +1499,7 @@
                 updateKpis(allClientAccounts);
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 kpiContainer.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-exclamation-triangle" style="color:var(--rust);"></i>
@@ -1544,19 +1544,19 @@
             kpiContainer.innerHTML = `
                 <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;">
                     <div style="background:var(--surface);border-radius:12px;padding:14px;border:1px solid var(--line);text-align:center;">
-                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">💰 إجمالي المستحق</span>
+                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">إجمالي المستحق</span>
                         <div style="font-size:1.3rem;font-weight:900;color:var(--rust);">${totalDue.toFixed(2)} ر.س</div>
                     </div>
                     <div style="background:var(--surface);border-radius:12px;padding:14px;border:1px solid var(--line);text-align:center;">
-                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">💳 إجمالي المدفوع</span>
+                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">إجمالي المدفوع</span>
                         <div style="font-size:1.3rem;font-weight:900;color:var(--teal);">${totalPaid.toFixed(2)} ر.س</div>
                     </div>
                     <div style="background:var(--surface);border-radius:12px;padding:14px;border:1px solid var(--line);text-align:center;">
-                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">📄 إجمالي الفواتير</span>
+                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">إجمالي الفواتير</span>
                         <div style="font-size:1.3rem;font-weight:900;color:var(--ink);">${totalInvoices.toFixed(2)} ر.س</div>
                     </div>
                     <div style="background:var(--surface);border-radius:12px;padding:14px;border:1px solid var(--line);text-align:center;">
-                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">👤 عدد العملاء</span>
+                        <span style="font-size:0.7rem;color:var(--ink-mute);font-weight:600;">عدد العملاء</span>
                         <div style="font-size:1.3rem;font-weight:900;color:var(--blue);">${totalClients}</div>
                     </div>
                 </div>
@@ -1804,7 +1804,7 @@
 
                 // تنظيف اسم العميل من المسافات الزائدة
                 var cleanName = activeClientName.trim().replace(/\s+/g, ' ');
-                console.log('🔍 البحث عن العميل:', cleanName);
+                console.log('البحث عن العميل:', cleanName);
                 
                 var clientId = null;
                 var clientPhone = '';
@@ -1828,7 +1828,7 @@
                         clientPhone = clients1[0].phone || '';
                         found = true;
                         foundClient = clients1[0];
-                        console.log('✅ تم العثور على العميل (بحث دقيق eq):', clients1[0].name);
+                        console.log('تم العثور على العميل (بحث دقيق eq):', clients1[0].name);
                     }
                 }
 
@@ -1850,7 +1850,7 @@
                             clientPhone = clients2[0].phone || '';
                             found = true;
                             foundClient = clients2[0];
-                            console.log('✅ تم العثور على العميل (بحث ilike):', clients2[0].name);
+                            console.log('تم العثور على العميل (بحث ilike):', clients2[0].name);
                         }
                     }
                 }
@@ -1909,7 +1909,7 @@
                                 clientPhone = bestMatch.phone || '';
                                 found = true;
                                 foundClient = bestMatch;
-                                console.log('✅ تم العثور على العميل (بحث جزئي):', bestMatch.name, 'التطابق:', Math.round(bestScore) + '%');
+                                console.log('تم العثور على العميل (بحث جزئي):', bestMatch.name, 'التطابق:', Math.round(bestScore) + '%');
                             }
                         }
                     }
@@ -1919,7 +1919,7 @@
                 // المحاولة 4: جلب جميع العملاء والبحث يدوياً (حل أخير)
                 // ============================================================
                 if (!found) {
-                    console.log('🔍 محاولة جلب جميع العملاء والبحث يدوياً...');
+                    console.log('محاولة جلب جميع العملاء والبحث يدوياً...');
                     var response4 = await fetch(SUPABASE_URL + '/rest/v1/clients?select=id,name,phone', {
                         headers: {
                             'apikey': SUPABASE_ANON_KEY,
@@ -1929,7 +1929,7 @@
                     
                     if (response4.ok) {
                         var allClients = await response4.json();
-                        console.log('📋 عدد العملاء الكلي:', allClients.length);
+                        console.log('عدد العملاء الكلي:', allClients.length);
                         
                         var cleanLower = cleanName.toLowerCase();
                         var bestMatch = null;
@@ -1972,7 +1972,7 @@
                             clientPhone = bestMatch.phone || '';
                             found = true;
                             foundClient = bestMatch;
-                            console.log('✅ تم العثور على العميل (بحث يدوي):', bestMatch.name, 'التطابق:', Math.round(bestScore) + '%');
+                            console.log('تم العثور على العميل (بحث يدوي):', bestMatch.name, 'التطابق:', Math.round(bestScore) + '%');
                         }
                     }
                 }
@@ -1981,7 +1981,7 @@
                 // إذا لم يتم العثور على العميل، نقوم بإنشائه
                 // ============================================================
                 if (!found) {
-                    console.log('⚠️ لم يتم العثور على العميل "' + cleanName + '"، جاري إنشائه...');
+                    console.log('لم يتم العثور على العميل "' + cleanName + '"، جاري إنشائه...');
                     
                     // محاولة جلب رقم الهاتف من bookings
                     try {
@@ -1999,11 +1999,11 @@
                             var phoneData = await phoneResponse.json();
                             if (phoneData && phoneData.length > 0 && phoneData[0].client_phone) {
                                 clientPhone = phoneData[0].client_phone;
-                                console.log('📱 تم جلب رقم الهاتف من bookings:', clientPhone);
+                                console.log('تم جلب رقم الهاتف من bookings:', clientPhone);
                             }
                         }
                     } catch (phoneError) {
-                        console.warn('⚠️ تعذر جلب رقم الهاتف من bookings:', phoneError.message);
+                        console.warn('تعذر جلب رقم الهاتف من bookings:', phoneError.message);
                     }
 
                     var newClientId = generateUUID();
@@ -2016,7 +2016,7 @@
                         updated_at: new Date().toISOString()
                     };
 
-                    console.log('📝 إنشاء عميل جديد:', newClientData);
+                    console.log('إنشاء عميل جديد:', newClientData);
 
                     var createClientResponse = await fetch(SUPABASE_URL + '/rest/v1/clients', {
                         method: 'POST',
@@ -2031,22 +2031,22 @@
 
                     if (!createClientResponse.ok) {
                         var errorText = await createClientResponse.text();
-                        console.error('❌ فشل في إنشاء العميل:', errorText);
+                        console.error('فشل في إنشاء العميل:', errorText);
                         throw new Error('فشل في إنشاء العميل الجديد: ' + errorText);
                     }
 
                     var createdClient = await createClientResponse.json();
                     clientId = createdClient[0]?.id || newClientId;
-                    console.log('✅ تم إنشاء العميل بنجاح مع ID:', clientId);
+                    console.log('تم إنشاء العميل بنجاح مع ID:', clientId);
                     
-                    showToast('✅ عميل جديد', 'تم إنشاء العميل "' + cleanName + '" تلقائياً', 'success');
+                    showToast('عميل جديد', 'تم إنشاء العميل "' + cleanName + '" تلقائياً', 'success');
                 }
 
                 // ============================================================
                 // توليد UUID جديد للدفعة
                 // ============================================================
                 var newId = generateUUID();
-                console.log('🆔 تم توليد UUID جديد للدفعة:', newId);
+                console.log('تم توليد UUID جديد للدفعة:', newId);
 
                 // ============================================================
                 // إعداد بيانات الدفعة (مطابقة لهيكل الجدول)
@@ -2063,7 +2063,7 @@
                     updated_at: new Date().toISOString()
                 };
 
-                console.log('📤 البيانات المرسلة للدفعة:', paymentData);
+                console.log('البيانات المرسلة للدفعة:', paymentData);
 
                 // ============================================================
                 // إرسال البيانات إلى Supabase
@@ -2084,15 +2084,15 @@
                 // ============================================================
                 if (!response.ok) {
                     var errorText = await response.text();
-                    console.error('❌ خطأ من Supabase:', response.status, errorText);
+                    console.error('خطأ من Supabase:', response.status, errorText);
                     throw new Error('فشل في حفظ الدفعة: ' + response.status + ' - ' + errorText);
                 }
 
                 var result = await response.json();
-                console.log('✅ تم حفظ الدفعة بنجاح:', result);
+                console.log('تم حفظ الدفعة بنجاح:', result);
 
                 showToast(
-                    '✅ تم التسجيل',
+                    'تم التسجيل',
                     'تم تسجيل دفعة بقيمة ' + amount.toFixed(2) + ' ر.س للعميل ' + cleanName,
                     'success'
                 );
@@ -2102,7 +2102,7 @@
                 await loadData();
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 showToast('خطأ', 'فشل في حفظ الدفعة: ' + error.message, 'error');
             }
 
@@ -2127,12 +2127,12 @@
          * 14. رسالة الترحيب في Console
          * ============================================================
          */
-        console.log('👤 صفحة حسابات العملاء - منتجع حياله (Supabase Auth)');
-        console.log('📊 Supabase URL:', SUPABASE_URL);
-        console.log('👤 المستخدم:', user.name || 'غير معروف');
-        console.log('🔑 الدور:', user.role || 'user');
-        console.log('✅ جاهزة للعمل');
-        console.log('📌 ملاحظة: تم تعديل حساب "إجمالي الفواتير" ليعكس قيمة total (بدون خصم)');
+        console.log('صفحة حسابات العملاء - منتجع حياله (Supabase Auth)');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('المستخدم:', user.name || 'غير معروف');
+        console.log('الدور:', user.role || 'user');
+        console.log('جاهزة للعمل');
+        console.log('ملاحظة: تم تعديل حساب "إجمالي الفواتير" ليعكس قيمة total (بدون خصم)');
     </script>
 
     <script src="reports-menu.js"></script>

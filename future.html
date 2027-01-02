@@ -46,17 +46,17 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في future.html...');
+                console.log('التحقق من الجلسة في future.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
                 if (error || !session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -66,13 +66,13 @@
                     .single();
 
                 if (profileError || !profile) {
-                    console.warn('⚠️ تعذّر جلب بيانات البروفايل');
+                    console.warn('تعذّر جلب بيانات البروفايل');
                     await supabaseClient.auth.signOut();
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم
                 window.currentUser = {
@@ -82,10 +82,10 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 window.location.replace('login.html');
             }
         })();
@@ -1496,7 +1496,7 @@
                         <span class="badge" id="countBadge">0</span>
                     </h2>
                     <div>
-                        <input type="text" id="searchInput" placeholder="🔍 بحث..." class="form-control" style="width:200px;padding:6px 12px;font-size:0.7rem;border:1.5px solid var(--line);border-radius:8px;font-family:var(--font-display);outline:none;" oninput="filterTable()">
+                        <input type="text" id="searchInput" placeholder="بحث..." class="form-control" style="width:200px;padding:6px 12px;font-size:0.7rem;border:1.5px solid var(--line);border-radius:8px;font-family:var(--font-display);outline:none;" oninput="filterTable()">
                     </div>
                 </div>
                 <div class="card-body">
@@ -1668,7 +1668,7 @@
                 }
 
                 propertiesList = await response.json();
-                console.log('🏠 تم جلب العقارات:', propertiesList.length);
+                console.log('تم جلب العقارات:', propertiesList.length);
 
                 var select = document.getElementById('filterProperty');
                 select.innerHTML = '<option value="">جميع العقارات</option>';
@@ -1680,7 +1680,7 @@
                 });
 
             } catch (error) {
-                console.error('❌ خطأ في جلب العقارات:', error);
+                console.error('خطأ في جلب العقارات:', error);
                 var select = document.getElementById('filterProperty');
                 select.innerHTML = '<option value="">جميع العقارات</option>';
             }
@@ -1725,7 +1725,7 @@
                 renderTable(filteredBookings);
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
+                console.error('خطأ:', error);
                 container.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-exclamation-triangle" style="color:var(--rust);"></i>
@@ -1798,7 +1798,7 @@
                             <div class="card-header-mobile">
                                 <span class="booking-number">
                                     <i class="fas fa-ticket-alt"></i> ${bookingNumberDisplay}
-                                    ${isFuture ? ' <span class="badge badge-future" style="font-size:10px;">⭐ مستقبلي</span>' : ''}
+                                    ${isFuture ? ' <span class="badge badge-future" style="font-size:10px;">مستقبلي</span>' : ''}
                                 </span>
                                 <span class="booking-status">${statusBadge}</span>
                             </div>
@@ -1914,7 +1914,7 @@
                     html += `
                         <tr class="${isFuture ? 'is-future' : ''}">
                             <td>${index + 1}</td>
-                            <td>${bookingNumberDisplay} ${isFuture ? '<span class="badge badge-future">⭐</span>' : ''}</td>
+                            <td>${bookingNumberDisplay} ${isFuture ? '<span class="badge badge-future"><i class="fas fa-circle-info"></i></span>' : ''}</td>
                             <td>${invoiceDate}</td>
                             <td>${checkInDate}</td>
                             <td>${item.check_in_time || '-'}</td>
@@ -2014,9 +2014,9 @@
             document.getElementById('filterResultCount').textContent = filteredBookings.length;
 
             if (filteredBookings.length === 0) {
-                showToast('🔍 لا توجد نتائج', 'لم يتم العثور على حجوزات تطابق معايير البحث', 'warning');
+                showToast('لا توجد نتائج', 'لم يتم العثور على حجوزات تطابق معايير البحث', 'warning');
             } else {
-                showToast('✅ نتائج البحث', 'تم العثور على ' + filteredBookings.length + ' حجز', 'success');
+                showToast('نتائج البحث', 'تم العثور على ' + filteredBookings.length + ' حجز', 'success');
             }
         }
 
@@ -2029,7 +2029,7 @@
             filteredBookings = allFutureBookings.slice();
             renderTable(filteredBookings);
             document.getElementById('filterResultCount').textContent = filteredBookings.length;
-            showToast('🔄 إعادة تعيين', 'تم إعادة تعيين جميع الفلاتر', 'warning');
+            showToast('إعادة تعيين', 'تم إعادة تعيين جميع الفلاتر', 'warning');
         }
 
         document.querySelectorAll('.filter-group input, .filter-group select').forEach(function(el) {
@@ -2068,10 +2068,10 @@
          * رسالة الترحيب في Console
          * ============================================================
          */
-        console.log('📅 صفحة الحجوزات المستقبلية - منتجع حياله');
-        console.log('📊 Supabase URL:', SUPABASE_URL);
-        console.log('👤 المستخدم:', user.name || 'غير معروف');
-        console.log('✅ جاهزة للعمل مع دعم البطاقات على الموبايل');
+        console.log('صفحة الحجوزات المستقبلية - منتجع حياله');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('المستخدم:', user.name || 'غير معروف');
+        console.log('جاهزة للعمل مع دعم البطاقات على الموبايل');
     </script>
 
     <script src="reports-menu.js"></script>

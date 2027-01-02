@@ -47,17 +47,17 @@
          */
         (async function checkAuth() {
             try {
-                console.log('🔍 التحقق من الجلسة في abuzeid.html...');
+                console.log('التحقق من الجلسة في abuzeid.html...');
 
                 var { data: { session }, error } = await supabaseClient.auth.getSession();
 
                 if (error || !session) {
-                    console.warn('⚠️ لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
+                    console.warn('لا توجد جلسة نشطة، جاري التحويل إلى تسجيل الدخول');
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ توجد جلسة للمستخدم:', session.user.email);
+                console.log('توجد جلسة للمستخدم:', session.user.email);
 
                 // جلب بيانات البروفايل
                 var { data: profile, error: profileError } = await supabaseClient
@@ -67,13 +67,13 @@
                     .single();
 
                 if (profileError || !profile) {
-                    console.warn('⚠️ تعذّر جلب بيانات البروفايل');
+                    console.warn('تعذّر جلب بيانات البروفايل');
                     await supabaseClient.auth.signOut();
                     window.location.replace('login.html');
                     return;
                 }
 
-                console.log('✅ تم جلب البروفايل بنجاح:', profile.name);
+                console.log('تم جلب البروفايل بنجاح:', profile.name);
 
                 // تخزين بيانات المستخدم
                 window.currentUser = {
@@ -83,10 +83,10 @@
                     role: profile.role || 'user'
                 };
 
-                console.log('👤 المستخدم الحالي:', window.currentUser);
+                console.log('المستخدم الحالي:', window.currentUser);
 
             } catch (error) {
-                console.error('❌ خطأ في التحقق من الجلسة:', error);
+                console.error('خطأ في التحقق من الجلسة:', error);
                 window.location.replace('login.html');
             }
         })();
@@ -1271,7 +1271,7 @@
                         <span class="badge" id="paymentsPeriodLabel"></span>
                     </h2>
                     <div>
-                        <input type="text" id="searchInput" placeholder="🔍 بحث..." class="form-control" style="width:180px;padding:6px 12px;font-size:0.7rem;" oninput="filterPayments()">
+                        <input type="text" id="searchInput" placeholder="بحث..." class="form-control" style="width:180px;padding:6px 12px;font-size:0.7rem;" oninput="filterPayments()">
                     </div>
                 </div>
                 <div class="card-body">
@@ -1634,33 +1634,14 @@
                 container.innerHTML = '<div class="empty-state"><i class="fas fa-table"></i><p>لا توجد بيانات</p></div>';
                 return;
             }
-            var html = '<table><thead><tr>' +
-                '<th>السنة</th><th>صافي الفواتير</th><th>المصروفات</th><th>أساس العمولة</th>' +
-                '<th>العمولة المستحقة</th><th>المدفوع</th><th>رصيد السنة</th><th>الرصيد المرحّل (تراكمي)</th>' +
-                '</tr></thead><tbody>';
+            var html = '<table><thead><tr><th>السنة</th><th>صافي الفواتير</th><th>المصروفات</th><th>أساس العمولة</th><th>العمولة</th><th>المسدَّد</th><th>المتبقي</th><th>مقدَّم للسنة التالية</th></tr></thead><tbody>';
             rows.forEach(function(r) {
                 var isSel = (r.year === period.year);
-                var rowStyle = isSel ? ' style="background:var(--surface-muted);font-weight:700;"' : '';
-                html += '<tr' + rowStyle + '>' +
-                    '<td>' + r.year + (isSel ? ' &#9664;' : '') + '</td>' +
-                    '<td>' + formatMoney2(r.invoices) + '</td>' +
-                    '<td>' + formatMoney2(r.expenses) + '</td>' +
-                    '<td>' + formatMoney2(r.base) + '</td>' +
-                    '<td>' + formatMoney2(r.due) + '</td>' +
-                    '<td>' + formatMoney2(r.paid) + '</td>' +
-                    '<td>' + formatMoney2(r.balance) + '</td>' +
-                    '<td>' + formatMoney2(r.remaining) + '</td>' +
-                    '</tr>';
+                var cells = [r.invoices, r.expenses, r.base, r.due, r.settled, r.left, r.excess].map(function(v) { return '<td>' + formatMoney2(v) + '</td>'; }).join('');
+                html += '<tr' + (isSel ? ' style="background:var(--surface-muted);font-weight:700;"' : '') + '><td>' + r.year + (isSel ? ' &#9664;' : '') + '</td>' + cells + '</tr>';
             });
             html += '</tbody></table>';
-            html += '<div class="table-note">الرصيد المرحّل بعد كل سنة = رصيد السنوات الأسبق + مستحق السنة − مدفوع السنة، وينتقل تلقائياً للسنة التالية، والزيادة (دفعات أكثر من المستحق) تُرحَّل كما هي. الفواتير محسوبة بسنة <b>تاريخ الدخول</b>، والمدفوعات بسنة <b>تاريخ الدفع</b>.</div>';
-            var selectedRow = rows.filter(function(r) { return r.year === period.year; })[0];
-            var selRemaining = selectedRow ? selectedRow.remaining : 0;
-            if (selRemaining > 0.005) {
-                html += '<div class="table-note" style="color:var(--rust);font-weight:700;">المتبقي (' + formatMoney2(selRemaining) + ') رصيد متوقع على حجوزات ' + period.year + ' المسجلة، وليس مبلغاً متاحاً للصرف.</div>';
-            } else if (selRemaining < -0.005) {
-                html += '<div class="table-note" style="color:var(--teal);font-weight:700;">الزيادة (' + formatMoney2(Math.abs(selRemaining)) + ') مدفوعة لأبو زيد أكثر من المستحق، وتُخصم من مستحقات السنوات التالية.</div>';
-            }
+            html += '<div class="table-note">الدفعة الزائدة عن عمولة سنة تُحسب مقدَّمًا من السنة التالية. الفواتير بسنة <b>تاريخ الدخول</b>، والمدفوعات بسنة <b>تاريخ الدفع</b>. متبقي السنة الحالية متوقع على الحجوزات المسجلة.</div>';
             container.innerHTML = html;
         }
 
@@ -1731,14 +1712,14 @@
                         }
                     });
                     if (!bookingsResponse.ok) {
-                        console.warn('⚠️ فشل في جلب الفواتير، سيتم استخدام بيانات فارغة');
+                        console.warn('فشل في جلب الفواتير، سيتم استخدام بيانات فارغة');
                         allBookings = [];
                     } else {
                         allBookings = await bookingsResponse.json();
-                        console.log('✅ تم جلب الفواتير:', allBookings.length);
+                        console.log('تم جلب الفواتير:', allBookings.length);
                     }
                 } catch (e) {
-                    console.warn('⚠️ خطأ في جلب الفواتير:', e.message);
+                    console.warn('خطأ في جلب الفواتير:', e.message);
                     allBookings = [];
                 }
 
@@ -1751,14 +1732,14 @@
                         }
                     });
                     if (!expensesResponse.ok) {
-                        console.warn('⚠️ فشل في جلب المصروفات، سيتم استخدام بيانات فارغة');
+                        console.warn('فشل في جلب المصروفات، سيتم استخدام بيانات فارغة');
                         allExpenses = [];
                     } else {
                         allExpenses = await expensesResponse.json();
-                        console.log('✅ تم جلب المصروفات:', allExpenses.length);
+                        console.log('تم جلب المصروفات:', allExpenses.length);
                     }
                 } catch (e) {
-                    console.warn('⚠️ خطأ في جلب المصروفات:', e.message);
+                    console.warn('خطأ في جلب المصروفات:', e.message);
                     allExpenses = [];
                 }
 
@@ -1771,14 +1752,14 @@
                         }
                     });
                     if (!paymentsResponse.ok) {
-                        console.warn('⚠️ فشل في جلب دفعات أبو زيد، سيتم استخدام بيانات فارغة');
+                        console.warn('فشل في جلب دفعات أبو زيد، سيتم استخدام بيانات فارغة');
                         allPayments = [];
                     } else {
                         allPayments = await paymentsResponse.json();
-                        console.log('✅ تم جلب دفعات أبو زيد:', allPayments.length);
+                        console.log('تم جلب دفعات أبو زيد:', allPayments.length);
                     }
                 } catch (e) {
-                    console.warn('⚠️ خطأ في جلب دفعات أبو زيد:', e.message);
+                    console.warn('خطأ في جلب دفعات أبو زيد:', e.message);
                     allPayments = [];
                 }
 
@@ -1786,7 +1767,7 @@
                 renderDashboard();
 
             } catch (error) {
-                console.error('❌ خطأ عام:', error);
+                console.error('خطأ عام:', error);
                 kpiContainer.innerHTML = `
                     <div class="empty-state">
                         <i class="fas fa-exclamation-triangle" style="color:var(--rust);"></i>
@@ -1833,10 +1814,11 @@
             var commissionBase = stats.base;
             var commissionDue = stats.due;
             var receivedAmount = stats.paid;
-            var openingBalance = stats.opening;
-            var remainingAmount = stats.remaining;
-            var accountStatus = remainingAmount <= 0 ? "مسدد بالكامل" : "متبقي مستحق";
-            var statusClass = remainingAmount <= 0 ? "status-paid" : "status-due";
+            var accountStatus = stats.left ? "متبقي مستحق" : (stats.closed ? "تم السداد — تمت تصفية الحساب" : "لا توجد عمولة بعد");
+            var statusClass = stats.left ? "status-due" : "status-paid";
+            var card = function(icon, value, label, cls) {
+                return '<div class="kpi-card ' + (cls || '') + '"><span class="icon"><i class="fas ' + icon + '"></i></span><div class="number">' + value + '</div><div class="label">' + label + '</div></div>';
+            };
 
             // عرض الفترة
             var periodText = period.isAllMonths ? ('سنة ' + period.year) : (months[period.month + 1] + ' ' + period.year);
@@ -1848,55 +1830,17 @@
 
             // KPI Cards
             var kpiContainer = document.getElementById('kpiContainer');
-            kpiContainer.innerHTML = `
-                <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <span class="icon">💰</span>
-                        <div class="number">${formatMoney2(totalInvoices)}</div>
-                        <div class="label">إجمالي الفواتير — سنة ${period.year}</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">📊</span>
-                        <div class="number">${formatMoney2(operatingExpenses)}</div>
-                        <div class="label">المصروفات التشغيلية — سنة ${period.year}</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">📈</span>
-                        <div class="number">${formatMoney2(commissionBase)}</div>
-                        <div class="label">صافي أساس العمولة — سنة ${period.year}</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">🤝</span>
-                        <div class="number">${formatMoney2(commissionDue)}</div>
-                        <div class="label">العمولة المستحقة — سنة ${period.year}</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">💳</span>
-                        <div class="number">${formatMoney2(receivedAmount)}</div>
-                        <div class="label">المدفوع — سنة ${period.year}</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">↩️</span>
-                        <div class="number">${formatMoney2(openingBalance)}</div>
-                        <div class="label">الرصيد المرحّل من السنوات السابقة</div>
-                    </div>
-                    <div class="kpi-card ${statusClass}">
-                        <span class="icon">${remainingAmount <= 0 ? '✅' : '⏳'}</span>
-                        <div class="number">${formatMoney2(remainingAmount)}</div>
-                        <div class="label">المتبقي (مرحّل + مستحق − مدفوع)</div>
-                    </div>
-                    <div class="kpi-card ${statusClass}">
-                        <span class="icon">📌</span>
-                        <div class="number" style="font-size:1.1rem;">${accountStatus}</div>
-                        <div class="label">حالة الحساب</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">⚙️</span>
-                        <div class="number">${ratePercent.toFixed(1)}%</div>
-                        <div class="label">نسبة العمولة</div>
-                    </div>
-                </div>
-            `;
+            kpiContainer.innerHTML = '<div class="kpi-grid">' +
+                card('fa-sack-dollar', formatMoney2(totalInvoices), 'إجمالي الفواتير — سنة ' + period.year) +
+                card('fa-chart-column', formatMoney2(operatingExpenses), 'المصروفات التشغيلية — سنة ' + period.year) +
+                card('fa-chart-line', formatMoney2(commissionBase), 'صافي أساس العمولة — سنة ' + period.year) +
+                card('fa-handshake', formatMoney2(commissionDue), 'العمولة — سنة ' + period.year) +
+                (stats.debt ? card('fa-clock-rotate-left', formatMoney2(stats.debt), 'متبقي من سنوات سابقة') : '') +
+                card('fa-credit-card', formatMoney2(stats.settled), 'المسدَّد' + (stats.credit ? ' (منه ' + formatMoney2(Math.min(stats.credit, stats.settled)) + ' مقدَّم من قبل)' : '')) +
+                card(stats.left ? 'fa-hourglass-half' : 'fa-check', formatMoney2(stats.left), 'المتبقي', statusClass) +
+                card('fa-thumbtack', '<span style="font-size:1rem">' + accountStatus + '</span>', 'حالة الحساب', statusClass) +
+                (stats.excess ? card('fa-share', formatMoney2(stats.excess), 'مقدَّم مرحّل إلى ' + (period.year + 1)) : '') +
+                card('fa-gear', ratePercent.toFixed(1) + '%', 'نسبة العمولة') + '</div>';
 
             // عرض الدفعات
             renderPayments(monthlyPayments);
@@ -2113,7 +2057,7 @@
                 item = monthlyPayments.find(function(p) { return String(p.id) === String(id); });
             }
             if (!item) {
-                showToast('❌ خطأ', 'الدفعة غير موجودة', 'error');
+                showToast('خطأ', 'الدفعة غير موجودة', 'error');
                 return;
             }
 
@@ -2156,7 +2100,7 @@
             var notes = document.getElementById('payNotes').value.trim();
 
             if (!date || !description || amount <= 0) {
-                showFormMessage('⚠️ الرجاء ملء جميع الحقول المطلوبة', 'error');
+                showFormMessage('الرجاء ملء جميع الحقول المطلوبة', 'error');
                 return;
             }
 
@@ -2219,7 +2163,7 @@
 
                 closeModal();
                 showToast(
-                    isEdit ? '✅ تم التعديل' : '✅ تم الإضافة',
+                    isEdit ? 'تم التعديل' : 'تم الإضافة',
                     isEdit ? 'تم تحديث الدفعة بنجاح' : 'تم إضافة الدفعة بنجاح',
                     'success'
                 );
@@ -2227,8 +2171,8 @@
                 await loadDashboard();
 
             } catch (error) {
-                console.error('❌ خطأ:', error);
-                showFormMessage('❌ حدث خطأ: ' + error.message, 'error');
+                console.error('خطأ:', error);
+                showFormMessage('حدث خطأ: ' + error.message, 'error');
             }
 
             saveBtn.disabled = false;
@@ -2278,19 +2222,19 @@
                         }
                     }
                 } catch (e) {
-                    console.warn('⚠️ خطأ في جلب الدفعة:', e.message);
+                    console.warn('خطأ في جلب الدفعة:', e.message);
                 }
             }
             
             if (!item) {
-                showToast('❌ خطأ', 'الدفعة غير موجودة في قاعدة البيانات', 'error');
+                showToast('خطأ', 'الدفعة غير موجودة في قاعدة البيانات', 'error');
                 return;
             }
 
             var desc = item.description || item.client_name || 'بدون بيان';
             var amountFormatted = formatCurrency(parseFloat(item.amount) || 0);
             
-            if (!confirm('⚠️ هل أنت متأكد من حذف هذه الدفعة؟\n\n📌 البيان: ' + desc + '\n💰 المبلغ: ' + amountFormatted)) {
+            if (!confirm('هل أنت متأكد من حذف هذه الدفعة؟\n\nالبيان: ' + desc + '\nالمبلغ: ' + amountFormatted)) {
                 return;
             }
 
@@ -2316,7 +2260,7 @@
                     return String(p.id) !== String(id); 
                 });
 
-                showToast('✅ تم الحذف', 'تم حذف الدفعة بنجاح', 'success');
+                showToast('تم الحذف', 'تم حذف الدفعة بنجاح', 'success');
                 
                 // تحديث العرض
                 renderPayments(monthlyPayments);
@@ -2325,8 +2269,8 @@
                 calculateKPIs();
 
             } catch (error) {
-                console.error('❌ خطأ في الحذف:', error);
-                showToast('❌ خطأ', 'فشل في حذف الدفعة: ' + error.message, 'error');
+                console.error('خطأ في الحذف:', error);
+                showToast('خطأ', 'فشل في حذف الدفعة: ' + error.message, 'error');
             }
         }
 
@@ -2353,10 +2297,10 @@
         // تحديث كل 5 دقائق
         setInterval(loadDashboard, 300000);
 
-        console.log('🤝 صفحة عمولة أبو زيد - منتجع حياله (مع Supabase)');
-        console.log('📊 Supabase URL:', SUPABASE_URL);
-        console.log('👤 المستخدم:', user.name || 'غير معروف');
-        console.log('✅ جاهزة للعمل - مع إصلاح مشكلة الحذف نهائياً');
+        console.log('صفحة عمولة أبو زيد - منتجع حياله (مع Supabase)');
+        console.log('Supabase URL:', SUPABASE_URL);
+        console.log('المستخدم:', user.name || 'غير معروف');
+        console.log('جاهزة للعمل - مع إصلاح مشكلة الحذف نهائياً');
     </script>
 
     <script src="reports-menu.js"></script>
