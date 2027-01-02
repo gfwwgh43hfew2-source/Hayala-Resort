@@ -939,7 +939,21 @@
             }
         }
     </style>
-<link rel="stylesheet" href="app-theme.css?v=13"></head>
+<link rel="stylesheet" href="app-theme.css?v=13">    <style>
+        /* ===== نافذة سند القبض ===== */
+        .vmodal-overlay{position:fixed;inset:0;background:#12182199;display:none;align-items:center;justify-content:center;padding:16px;z-index:1200}
+        .vmodal-overlay.show{display:flex}
+        .vmodal{background:var(--surface);border-radius:var(--radius);width:100%;max-width:520px;max-height:92vh;overflow:auto;box-shadow:0 24px 60px #0004}
+        .vmodal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+        .vmodal-head h3{margin:0;font-size:1rem;color:var(--ink)}
+        .vmodal-body{padding:16px 18px;display:grid;gap:12px}
+        .vmodal-body label{display:grid;gap:6px;font-size:0.8rem;font-weight:700;color:var(--ink-mute)}
+        .vmodal-body input,.vmodal-body select{height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:var(--surface)}
+        .vmodal-foot{display:flex;gap:10px;justify-content:flex-start;padding:14px 18px;border-top:1px solid var(--line)}
+        #vFormMsg{min-height:20px;font-weight:700;font-size:0.82rem}
+        #vFormMsg.err{color:var(--rust)}#vFormMsg.ok{color:var(--teal)}
+    </style>
+</head>
 <body>
 
     <!-- ============================================================
@@ -1044,6 +1058,9 @@
                     سجل دفعات العملاء
                 </h1>
                 <div class="actions">
+                    <button class="btn btn-primary" onclick="openVoucherModal()">
+                        <i class="fas fa-receipt"></i> سند قبض جديد
+                    </button>
                     <button class="btn btn-outline" onclick="loadData()">
                         <i class="fas fa-sync-alt"></i> تحديث
                     </button>
@@ -1069,6 +1086,49 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <!-- ============================================================
+    MODAL - سند قبض جديد
+    ============================================================ -->
+    <div class="vmodal-overlay" id="voucherModal">
+        <div class="vmodal">
+            <div class="vmodal-head">
+                <h3><i class="fas fa-receipt"></i> سند قبض جديد</h3>
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeVoucherModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="voucherForm" onsubmit="saveVoucher(event)">
+                <div class="vmodal-body">
+                    <label>العميل
+                        <select id="vcClient" required>
+                            <option value="">— اختر العميل —</option>
+                        </select>
+                    </label>
+                    <label>المبلغ (ر.س)
+                        <input type="number" id="vcAmount" min="0.01" step="0.01" required />
+                    </label>
+                    <label>طريقة الدفع
+                        <select id="vcMethod">
+                            <option value="نقدي">نقدي</option>
+                            <option value="تحويل بنكي">تحويل بنكي</option>
+                            <option value="شبكة">شبكة</option>
+                            <option value="شيك">شيك</option>
+                        </select>
+                    </label>
+                    <label>تاريخ الدفع
+                        <input type="date" id="vcDate" required />
+                    </label>
+                    <label>البيان / ملاحظات
+                        <input type="text" id="vcNotes" placeholder="مثال: سداد دفعة حجز" />
+                    </label>
+                    <div id="vFormMsg"></div>
+                </div>
+                <div class="vmodal-foot">
+                    <button type="submit" class="btn btn-primary" id="vcSave"><i class="fas fa-save"></i> حفظ وإصدار السند</button>
+                    <button type="button" class="btn btn-outline" onclick="closeVoucherModal()">إلغاء</button>
+                </div>
+            </form>
         </div>
     </div>
 
@@ -1165,6 +1225,7 @@
          * ============================================================
          */
         var clients = [];
+        var vouchersByPayment = {};
         var payments = [];
         var selectedClientId = null;
 
@@ -1253,6 +1314,19 @@
                     payments = await paymentsResponse.json();
                 }
 
+                // سندات القبض المرتبطة بالدفعات (إن كان جدول السندات مُطبَّقًا)
+                vouchersByPayment = {};
+                try {
+                    var vRes = await supabaseClient.from('payment_vouchers')
+                        .select('id,client_payment_id,voucher_number')
+                        .eq('voucher_type', 'receipt').limit(2000);
+                    if (!vRes.error && vRes.data) {
+                        vRes.data.forEach(function(v) {
+                            if (v.client_payment_id) vouchersByPayment[v.client_payment_id] = v;
+                        });
+                    }
+                } catch (e) { console.warn('سندات القبض غير متاحة:', e); }
+
                 // عرض الدفعات
                 displayPayments(payments);
 
@@ -1321,6 +1395,7 @@
                         <td>${item.notes || '-'}</td>
                         <td>
                             <div class="actions-cell">
+                                ${vouchersByPayment[item.id] ? `<a class="btn btn-outline btn-sm" href="voucher.html?id=${vouchersByPayment[item.id].id}" target="_blank"><i class="fas fa-receipt"></i> ${vouchersByPayment[item.id].voucher_number || 'سند'}</a>` : ''}
                                 <button class="btn btn-danger btn-sm" onclick="deletePayment('${item.id}')">
                                     <i class="fas fa-trash"></i> حذف
                                 </button>
@@ -1386,6 +1461,14 @@
                     throw new Error('فشل في حذف الدفعة: ' + response.status);
                 }
 
+                // حذف سند القبض المرتبط بالدفعة حتى لا يبقى سند بلا دفعة
+                if (vouchersByPayment[id]) {
+                    try {
+                        var vDel = await supabaseClient.from('payment_vouchers').delete().eq('id', vouchersByPayment[id].id);
+                        if (vDel.error) console.warn('تعذّر حذف السند المرتبط:', vDel.error.message);
+                    } catch (e) { console.warn('تعذّر حذف السند المرتبط:', e); }
+                }
+
                 showToast('✅ تم الحذف', 'تم حذف الدفعة بنجاح', 'success');
                 await loadData();
 
@@ -1418,5 +1501,121 @@
 
     <script src="reports-menu.js"></script>
 <script src="pwa.js"></script>
+<script>
+/* ============================================================
+   سند قبض جديد: دفعة في client_payments + سند في payment_vouchers
+   ============================================================ */
+function vMsg(text, kind) {
+    var el = document.getElementById('vFormMsg');
+    el.textContent = text || '';
+    el.className = kind || '';
+}
+
+function todayIso() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function openVoucherModal() {
+    var sel = document.getElementById('vcClient');
+    var opts = ['<option value="">— اختر العميل —</option>'];
+    (clients || []).forEach(function(c) {
+        opts.push('<option value="' + c.id + '" data-name="' + String(c.name || '').replace(/"/g, '&quot;') + '">' + (c.name || '') + '</option>');
+    });
+    sel.innerHTML = opts.join('');
+    document.getElementById('vcAmount').value = '';
+    document.getElementById('vcNotes').value = '';
+    document.getElementById('vcMethod').value = 'نقدي';
+    document.getElementById('vcDate').value = todayIso();
+    vMsg('');
+    document.getElementById('voucherModal').classList.add('show');
+}
+
+function closeVoucherModal() {
+    document.getElementById('voucherModal').classList.remove('show');
+}
+
+async function clientBalance(clientName) {
+    var bal = 0;
+    try {
+        var bRes = await supabaseClient.from('bookings').select('remaining').eq('client_name', clientName);
+        if (!bRes.error && bRes.data) {
+            bRes.data.forEach(function(b) { bal += parseFloat(b.remaining) || 0; });
+        }
+        var pRes = await supabaseClient.from('client_payments').select('amount').eq('client_name', clientName);
+        if (!pRes.error && pRes.data) {
+            pRes.data.forEach(function(p) { bal -= parseFloat(p.amount) || 0; });
+        }
+    } catch (e) { console.warn('تعذّر حساب الرصيد:', e); }
+    return Math.max(0, Math.round(bal * 100) / 100);
+}
+
+async function saveVoucher(event) {
+    event.preventDefault();
+    var sel = document.getElementById('vcClient');
+    var opt = sel.options[sel.selectedIndex];
+    var clientId = sel.value;
+    var clientName = opt ? (opt.getAttribute('data-name') || opt.textContent) : '';
+    var amount = parseFloat(document.getElementById('vcAmount').value) || 0;
+    var method = document.getElementById('vcMethod').value;
+    var date = document.getElementById('vcDate').value;
+    var notes = document.getElementById('vcNotes').value.trim();
+
+    if (!clientId) { vMsg('اختر العميل', 'err'); return; }
+    if (amount <= 0) { vMsg('المبلغ لازم يكون أكبر من صفر', 'err'); return; }
+    if (!date) { vMsg('حدد تاريخ الدفع', 'err'); return; }
+
+    var btn = document.getElementById('vcSave');
+    btn.disabled = true;
+    var old = btn.innerHTML;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+
+    try {
+        var before = await clientBalance(clientName);
+
+        // 1) الدفعة — مصدر الحقيقة للمبلغ
+        var pRes = await supabaseClient.from('client_payments').insert({
+            client_id: clientId,
+            client_name: clientName,
+            amount: amount,
+            payment_date: date,
+            payment_method: method,
+            notes: notes
+        }).select('id').single();
+        if (pRes.error) throw new Error('تعذّر تسجيل الدفعة: ' + pRes.error.message);
+
+        var after = Math.max(0, Math.round((before - amount) * 100) / 100);
+
+        // 2) السند المرتبط بالدفعة
+        var vRes = await supabaseClient.from('payment_vouchers').insert({
+            voucher_type: 'receipt',
+            voucher_date: date,
+            client_id: clientId,
+            client_name: clientName,
+            amount: amount,
+            payment_method: method,
+            description: notes || 'سداد دفعة',
+            notes: notes || null,
+            balance_before: before,
+            balance_after: after,
+            client_payment_id: pRes.data.id
+        }).select('id,voucher_number').single();
+
+        if (vRes.error) {
+            vMsg('تم تسجيل الدفعة، لكن إنشاء السند فشل: ' + vRes.error.message + ' — طبّق sql/09_vouchers_purchases.sql.', 'err');
+            btn.disabled = false;
+            btn.innerHTML = old;
+            await loadData();
+            return;
+        }
+
+        location.href = 'voucher.html?id=' + vRes.data.id;
+    } catch (e) {
+        vMsg(e.message, 'err');
+        btn.disabled = false;
+        btn.innerHTML = old;
+    }
+}
+</script>
 <script src="app-shell.js?v=11"></script></body>
 </html>

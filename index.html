@@ -11,6 +11,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="abuzaid-calc.js?v=1"></script>
 
     <style>
         /* ==========================================================
@@ -2096,9 +2097,16 @@
                             <span class="highlight">منتجع وشاليهات حيالة القصيم</span>
                         </h1>
                         <p>ملخص أداء الحجوزات والإيرادات اليوم، وتوزيع الإشغال حسب نوع العقار.</p>
-                        <a href="add-invoice.html" class="cta">
-                            <i class="fas fa-plus"></i> حجز جديد
-                        </a>
+                        <div class="hero-actions" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+                            <a href="add-invoice.html" class="cta">
+                                <i class="fas fa-plus"></i> حجز جديد
+                            </a>
+                            <label class="dash-year" for="dashYear" style="display:flex;align-items:center;gap:8px;font-weight:800;font-size:0.85rem;background:rgba(255,255,255,0.8);border:1px solid var(--line,#dde3e0);border-radius:999px;padding:9px 16px;cursor:pointer;">
+                                <i class="fas fa-calendar-days" style="color:var(--accent,#dd9f2e);"></i>
+                                سنة اللوحة
+                                <select id="dashYear" onchange="onDashYearChange()" style="border:0;background:transparent;font-family:inherit;font-weight:800;font-size:0.9rem;color:inherit;cursor:pointer;outline:none;"></select>
+                            </label>
+                        </div>
                     </div>
                     <div class="hero-image fade-up" style="animation-delay:0.1s">
                         <img src="icons/512.png"
@@ -2233,7 +2241,7 @@
                             <div class="body">
                                 <div class="label">
                                     <span class="icon-chip"><i class="fas fa-hand-holding-heart" style="color:var(--accent);"></i></span>
-                                    عمولة أبو زيد
+                                    عمولة أبو زيد (الرصيد المتبقي)
                                 </div>
                                 <div class="number" id="totalCommission">
                                     <span class="loading-text">جاري التحميل...</span>
@@ -2808,8 +2816,10 @@
         Chart.defaults.font.family = "'Cairo', sans-serif";
         Chart.defaults.color = '#6d7883';
 
-        var salesChart;
-        var pieChart;
+        // تهيئة صريحة بـnull: أسماء المتغيّرات تطابق id عنصر <canvas>، والـvar وحدها لا تُنشئ متغيّرًا جديدًا
+        // فيبقى المتغيّر مشيرًا إلى عنصر الكانفس ويفشل destroy() على أول رسم.
+        var salesChart = null;
+        var pieChart = null;
         var chartData = {
             labels: [],
             sales: [],
@@ -2819,6 +2829,43 @@
             labels: [],
             values: []
         };
+
+        // ===== سنة اللوحة: الافتراضي السنة الحالية (2027) مع إمكانية التبديل =====
+        // الحجوزات تُنسب لسنة تاريخ الدخول، والمصروفات لتاريخ المصروف، ودفعات أبو زيد لتاريخ الدفع.
+        function dashYearNow() { return new Date().getFullYear(); }
+
+        function dashYearOf(value) {
+            if (!value) return null;
+            var m = String(value).match(/^(\d{4})/);
+            if (m) return parseInt(m[1], 10);
+            var d = new Date(value);
+            return isNaN(d.getTime()) ? null : d.getFullYear();
+        }
+
+        function getDashYear() {
+            var sel = document.getElementById('dashYear');
+            var v = sel ? parseInt(sel.value, 10) : NaN;
+            return (isNaN(v) || v < 2000) ? dashYearNow() : v;
+        }
+
+        function fillDashYears(yearList) {
+            var sel = document.getElementById('dashYear');
+            if (!sel) return;
+            var set = {};
+            var now = dashYearNow();
+            set[now] = 1;
+            (yearList || []).forEach(function (y) { if (y) set[y] = 1; });
+            var years = Object.keys(set).map(Number).sort(function (a, b) { return b - a; });
+            var current = parseInt(sel.value, 10);
+            if (isNaN(current) || years.indexOf(current) === -1) {
+                current = (years.indexOf(now) > -1) ? now : years[0];
+            }
+            sel.innerHTML = years.map(function (y) {
+                return '<option value="' + y + '"' + (y === current ? ' selected' : '') + '>' + y + '</option>';
+            }).join('');
+        }
+
+        function onDashYearChange() { fetchDashboardData(); }
 
         function renderSalesChart() {
             var ctx = document.getElementById('salesChart').getContext('2d');
@@ -3121,8 +3168,9 @@
 
                 console.log('🔄 جلب دفعات أبو زيد...');
                 var totalAbuzeidPayments = 0;
+                var abuzaidPaymentRows = [];
                 try {
-                    var abuzeidPaymentsResponse = await fetch(SUPABASE_URL + '/rest/v1/abuzaid_payments?select=amount', {
+                    var abuzeidPaymentsResponse = await fetch(SUPABASE_URL + '/rest/v1/abuzaid_payments?select=amount,payment_date', {
                         headers: {
                             'apikey': SUPABASE_ANON_KEY,
                             'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
@@ -3130,6 +3178,7 @@
                     });
                     if (abuzeidPaymentsResponse.ok) {
                         var abuzeidPayments = await abuzeidPaymentsResponse.json();
+                        abuzaidPaymentRows = abuzeidPayments;
                         abuzeidPayments.forEach(function(payment) {
                             var amount = parseFloat(payment.amount || 0);
                             if (!isNaN(amount) && amount > 0) {
@@ -3144,8 +3193,22 @@
                     console.warn('⚠️ خطأ في جلب دفعات أبو زيد:', e.message);
                 }
 
+                // ===== تحديد السنة المعروضة وحصر أرقام اللوحة عليها =====
+                var dashYearList = [];
+                bookings.forEach(function(b) { dashYearList.push(dashYearOf(b.check_in)); });
+                expenses.forEach(function(e) { dashYearList.push(dashYearOf(e.date)); });
+                abuzaidPaymentRows.forEach(function(p) { dashYearList.push(dashYearOf(p.payment_date)); });
+                fillDashYears(dashYearList);
+                var dashYear = getDashYear();
+                var yearBookings = bookings.filter(function(b) { return dashYearOf(b.check_in) === dashYear; });
+                var yearExpenses = expenses.filter(function(e) { return dashYearOf(e.date) === dashYear; });
+                var yearExpensesTotal = 0;
+                yearExpenses.forEach(function(e) {
+                    var amount = parseFloat(e.total || e.amount || 0);
+                    if (!isNaN(amount) && amount > 0) { yearExpensesTotal += amount; }
+                });
                 var totalRevenue = 0;
-                var totalBookings = bookings.length;
+                var totalBookings = yearBookings.length;
                 var totalClients = clients.length;
                 var futureBookings = 0;
                 var today = new Date();
@@ -3158,7 +3221,7 @@
                 var clientBookings = {};
                 var futureBookingsList = [];
 
-                bookings.forEach(function(booking) {
+                yearBookings.forEach(function(booking) {
                     var total = parseFloat(booking.total) || 0;
                     var discount = parseFloat(booking.discount) || 0;
                     var netRevenue = total - discount;
@@ -3187,8 +3250,8 @@
                         }
                     }
 
-                    if (booking.invoice_date) {
-                        var date = new Date(booking.invoice_date);
+                    if (booking.check_in) {
+                        var date = new Date(booking.check_in);
                         if (!isNaN(date.getTime())) {
                             var monthKey = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
                             if (!monthlyRevenue[monthKey]) monthlyRevenue[monthKey] = 0;
@@ -3249,18 +3312,29 @@
                     futureContainer.innerHTML = futureHtml;
                 }
 
+                // عمولة أبو زيد: بالسنة مع ترحيل الرصيد — نفس منطق abuzeid.html (abuzaid-calc.js)
+                var abuzaidStats = null;
+                if (window.AbuZaidCalc) {
+                    abuzaidStats = AbuZaidCalc.yearStats(dashYear, {
+                        ratePercent: 20,
+                        bookings: bookings.map(function(b) { return { date: b.check_in, total: b.total, discount: b.discount }; }),
+                        expenses: expenses.map(function(e) { return { date: e.date, amount: (e.total || e.amount || 0) }; }),
+                        payments: abuzaidPaymentRows.map(function(p) { return { date: p.payment_date, amount: p.amount }; })
+                    });
+                }
                 var netProfit = Math.max(0, totalRevenue - totalExpenses);
                 var commissionRate = 0.20;
-                var commissionDue = netProfit * commissionRate;
-                var totalCommission = commissionDue - totalAbuzeidPayments; // يُسمح بالسالب (دفعات أكثر من المستحق) ليطابق صفحة أبو زيد
+                var commissionDue = abuzaidStats ? abuzaidStats.due : (netProfit * commissionRate);
+                // المتبقي = الرصيد المرحّل من السنوات السابقة + مستحق السنة − مدفوع السنة (يُسمح بالسالب = دفعات زائدة)
+                var totalCommission = abuzaidStats ? abuzaidStats.remaining : (commissionDue - totalAbuzeidPayments);
 
                 var roundedRevenue = Math.round(totalRevenue);
-                var roundedExpenses = Math.round(totalExpenses);
+                var roundedExpenses = Math.round(yearExpensesTotal);
                 var roundedCommission = Math.round(totalCommission);
 
                 console.log('📊 الإيرادات (بعد الخصم):', roundedRevenue, 'المصروفات:', roundedExpenses,
                     'العمولة المستحقة:', Math.round(commissionDue), 'المدفوع لأبو زيد:', Math.round(totalAbuzeidPayments),
-                    'المتبقي:', roundedCommission);
+                    'المرحّل:', abuzaidStats ? Math.round(abuzaidStats.opening) : 0, 'المتبقي:', roundedCommission);
 
                 document.getElementById('totalRevenue').textContent = roundedRevenue.toLocaleString() + ' ر.س';
                 document.getElementById('totalBookings').textContent = totalBookings.toLocaleString();
@@ -3335,6 +3409,7 @@
                 });
                 document.getElementById('pieLegend').innerHTML = legendHtml || '<span class="li">لا توجد بيانات</span>';
 
+                activities.sort(function(a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
                 var activityContainer = document.getElementById('activityList');
                 if (activities.length === 0) {
                     activityContainer.innerHTML =
@@ -3365,7 +3440,7 @@
                     var months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
                         'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
                     ];
-                    dateEl.textContent = 'لوحة التحكم — ' + months[now.getMonth()] + ' ' + now.getFullYear();
+                    dateEl.textContent = 'لوحة التحكم — سنة ' + dashYear;
                 }
 
                 var sparkData = [];

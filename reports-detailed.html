@@ -8,6 +8,7 @@
     منع الوصول من البداية - التحقق من تسجيل الدخول عبر Supabase Auth
     ============================================================ -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="abuzaid-calc.js?v=1"></script>
     <script>
         var SUPABASE_URL = 'https://zwuvcblrrrriuylajvba.supabase.co';
         var SUPABASE_ANON_KEY = 'sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa';
@@ -678,11 +679,16 @@
             <div class="pane" id="pane-abz">
                 <div class="filter-bar big"><div class="filter-row">
                     <div class="filter-field" style="max-width:200px;"><label>نسبة العمولة (%)</label><input type="number" id="abzRate" min="0" max="100" step="0.1" value="20"></div>
-                    <div class="filter-field" style="flex:3 1 300px;"><label>&nbsp;</label><div class="hint">محسوبة بنفس منطق صفحة «عمولة أبو زيد»: الفواتير حسب <b>تاريخ الفاتورة</b> (الصافي بعد الخصم) − المصروفات، مضروبة في النسبة. الفترة هي الفترة المحددة أعلاه.</div></div>
+                    <div class="filter-field" style="max-width:220px;"><label>سنة الاحتساب</label><select id="abzYear"></select></div>
+                    <div class="filter-field" style="flex:3 1 300px;"><label>&nbsp;</label><div class="hint">محسوبة بنفس منطق صفحة «عمولة أبو زيد»: الفواتير حسب <b>تاريخ الدخول (check_in)</b> (الصافي بعد الخصم) − المصروفات × النسبة = المستحق، والمدفوع حسب <b>تاريخ الدفع</b>، والمتبقي = <b>الرصيد المرحّل من السنوات السابقة</b> + المستحق − المدفوع في السنة. لا تتأثر بفلتر الفترة أعلى الصفحة.</div></div>
                 </div></div>
                 <div class="kpi-grid k6" id="abzKpis"></div>
                 <div class="card">
-                    <div class="card-header"><h2><i class="fas fa-money-check-dollar"></i> دفعات أبو زيد في الفترة</h2></div>
+                    <div class="card-header"><h2><i class="fas fa-table"></i> العمولة بالسنوات مع ترحيل الرصيد</h2></div>
+                    <div class="card-body"><div id="abzYears"></div></div>
+                </div>
+                <div class="card">
+                    <div class="card-header"><h2><i class="fas fa-money-check-dollar"></i> دفعات أبو زيد في السنة المختارة</h2></div>
                     <div class="card-body"><div id="abzPays"></div></div>
                 </div>
             </div>
@@ -702,11 +708,13 @@
         var ALL = [], B = [], P = [], Z = [], TODAY = ymd(new Date());
         var state = { from: '', to: '', month: '', prop: '', min: '', max: '', q: '', cats: new Set(),
                       pivot: 'groups', view: 'list', sortKey: 'date', sortDir: 'desc', shown: 100,
-                      tab: (function () { var h = (location.hash || '').replace('#', ''); return ['summary', 'income', 'bookings', 'payments', 'expenses', 'abz'].indexOf(h) > -1 ? h : 'summary'; })(), basis: 'check_in', exFuture: true, b: { prop: '', status: '', stay: '', q: '' }, bSortKey: 'date', bSortDir: 'desc', bShown: 100, pSortDir: 'desc', rate: 20 };
+                      tab: (function () { var h = (location.hash || '').replace('#', ''); return ['summary', 'income', 'bookings', 'payments', 'expenses', 'abz'].indexOf(h) > -1 ? h : 'summary'; })(), basis: 'check_in', exFuture: true, b: { prop: '', status: '', stay: '', q: '' }, bSortKey: 'date', bSortDir: 'desc', bShown: 100, pSortDir: 'desc', rate: 20, abzYear: new Date().getFullYear() };
         var chMonthly = null, chCats = null, lastFiltered = [];
 
         function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
         function fmt(n) { return (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0, signDisplay: 'negative' }); }
+        // كشف العمولة بمنزلتين عشريتين
+        function fmt2(n) { return (parseFloat(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'negative' }); }
         function fmtDate(s) { if (!s) return '-'; var p = s.split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : s; }
         function mLabel(k) { var p = k.split('-'); return AR_MONTHS[parseInt(p[1], 10) - 1] + ' ' + p[0]; }
         function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -799,6 +807,19 @@
             document.getElementById('fProp').innerHTML = '<option value="">الكل</option>' + Object.keys(props).sort().map(function (p) {
                 return '<option value="' + esc(p) + '">' + (p === '__none' ? 'غير محدد' : esc(p)) + '</option>';
             }).join('');
+            var abzDataYears = window.AbuZaidCalc ? AbuZaidCalc.yearsOf(abzData()) : [];
+            var abzYearSet = {};
+            abzDataYears.forEach(function (y) { abzYearSet[y] = 1; });
+            abzYearSet[new Date().getFullYear()] = 1;
+            var abzYearsList = Object.keys(abzYearSet).map(Number).sort(function (a, b) { return b - a; });
+            var abzDefault = abzDataYears.length ? abzDataYears[abzDataYears.length - 1] : new Date().getFullYear();
+            if (!state.abzYear || abzYearsList.indexOf(Number(state.abzYear)) === -1) state.abzYear = abzDefault;
+            var abzSel = document.getElementById('abzYear');
+            if (abzSel) {
+                abzSel.innerHTML = abzYearsList.map(function (y) {
+                    return '<option value="' + y + '"' + (Number(state.abzYear) === y ? ' selected' : '') + '>' + y + '</option>';
+                }).join('');
+            }
             var bp = {}, st = {}; B.forEach(function (b) { bp[b.prop] = 1; if (b.stay) st[b.stay] = 1; });
             document.getElementById('bProp').innerHTML = '<option value="">الكل</option>' + Object.keys(bp).sort().map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
             document.getElementById('bStay').innerHTML = '<option value="">الكل</option>' + Object.keys(st).sort().map(function (p) { return '<option value="' + esc(p) + '">' + esc(p) + '</option>'; }).join('');
@@ -1158,6 +1179,8 @@
                 if (state.to && state.to.substring(0, 7) > z) z = state.to.substring(0, 7);
                 span = monthsBetween(a, z).slice(0, 120);
             }
+            // كل شهر داخل المدى يجب أن يكون موجودًا في m ولو بصفر، وإلا انكسر جدول الملخص عند وجود شهر بلا حركة
+            span.forEach(function (k) { get(k); });
             return { m: m, keys: odd.concat(span), get: get };
         }
 
@@ -1211,30 +1234,72 @@
             });
         }
 
-        // ---------- عمولة أبو زيد (نفس منطق abuzeid.html: تاريخ الفاتورة، الصافي بعد الخصم) ----------
-        function abzCalc() {
-            var bs = B.filter(function (b) { return inRange(b.invDate); }), es = expensesScope(), zs = Z.filter(function (z) { return inRange(z.date); });
-            var inv = sumBy(bs, function (b) { return b.net; }), exp = sumBy(es, function (e) { return e.amount; });
-            var base = Math.max(0, inv - exp), due = base * (state.rate / 100), recv = sumBy(zs, function (z) { return z.amount; });
-            return { n: bs.length, inv: inv, exp: exp, base: base, due: due, recv: recv, rest: due - recv, zs: zs };
+        // ---------- عمولة أبو زيد: بالسنوات مع ترحيل الرصيد (abuzaid-calc.js) ----------
+        // نفس منطق abuzeid.html و index.html: تاريخ الفاتورة، الصافي بعد الخصم، ثم ترحيل رصيد السنوات الأسبق.
+        function abzData() {
+            return {
+                ratePercent: state.rate,
+                bookings: B.map(function (b) { return { date: b.ci, total: b.total, discount: b.disc }; }),
+                expenses: ALL.map(function (e) { return { date: e.date, amount: e.amount }; }),
+                payments: Z.map(function (z) { return { date: z.date, amount: z.amount }; })
+            };
         }
+        function abzYear() {
+            var y = parseInt(state.abzYear, 10);
+            return y > 0 ? y : new Date().getFullYear();
+        }
+        function abzCalc() {
+            var y = abzYear();
+            if (!window.AbuZaidCalc) {
+                // احتياطي لو لم يُحمَّل الملف المشترك: بدون ترحيل رصيد
+                var bs = B.filter(function (b) { return b.invDate && AbuZaidCalcYear(b.invDate) === y; });
+                var es = ALL.filter(function (e) { return e.date && AbuZaidCalcYear(e.date) === y; });
+                var zs = Z.filter(function (z) { return z.date && AbuZaidCalcYear(z.date) === y; });
+                var inv = sumBy(bs, function (b) { return b.net; }), exp = sumBy(es, function (e) { return e.amount; });
+                var base = Math.max(0, inv - exp), due = base * (state.rate / 100), paid = sumBy(zs, function (z) { return z.amount; });
+                return { year: y, count: bs.length, invoices: inv, expenses: exp, base: base, due: due, paid: paid, opening: 0, remaining: due - paid, zs: zs };
+            }
+            var a = AbuZaidCalc.yearStats(y, abzData());
+            a.zs = Z.filter(function (z) { return AbuZaidCalc.yearOf(z.date) === y; });
+            return a;
+        }
+        function AbuZaidCalcYear(d) { return parseInt(String(d).substring(0, 4), 10) || 0; }
         function abzKpiCard() {
             var a = abzCalc();
-            return kpi('fa-hand-holding-heart', a.rest > 0.005 ? 'rust' : 'teal', a.rest, 'عمولة أبو زيد المتبقية (المستحق ' + fmt(a.due) + ' − المدفوع ' + fmt(a.recv) + ')');
+            return kpi('fa-hand-holding-heart', a.remaining > 0.005 ? 'rust' : 'teal', fmt2(a.remaining), 'عمولة أبو زيد المتبقية — سنة ' + a.year + ' (مرحّل ' + fmt2(a.opening) + ' + مستحق ' + fmt2(a.due) + ' − مدفوع ' + fmt2(a.paid) + ')', true);
+        }
+        function renderAbzYears(selYear) {
+            var el = document.getElementById('abzYears');
+            if (!el) return;
+            if (!window.AbuZaidCalc) { el.innerHTML = emptyBox('ملف حساب العمولة السنوي لم يُحمَّل'); return; }
+            var rows = AbuZaidCalc.yearTable(abzData(), [selYear]);
+            if (!rows.length) { el.innerHTML = emptyBox('لا توجد بيانات'); return; }
+            var h = '<table><thead><tr><th style="text-align:right;">السنة</th><th>صافي الفواتير</th><th>المصروفات</th><th>أساس العمولة</th><th>العمولة المستحقة</th><th>المدفوع</th><th>رصيد السنة</th><th>الرصيد المرحّل (تراكمي)</th></tr></thead><tbody>';
+            rows.forEach(function (r) {
+                var on = (r.year === selYear) ? ' style="background:var(--surface-muted);font-weight:700;"' : '';
+                h += '<tr' + on + '><td class="txt">' + r.year + (r.year === selYear ? ' &#9664;' : '') + '</td><td class="num">' + fmt2(r.invoices) + '</td><td class="num">' + fmt2(r.expenses) + '</td><td class="num">' + fmt2(r.base) + '</td><td class="num">' + fmt2(r.due) + '</td><td class="num">' + fmt2(r.paid) + '</td><td class="num">' + fmt2(r.balance) + '</td><td class="num">' + fmt2(r.remaining) + '</td></tr>';
+            });
+            h += '</tbody></table>';
+            h += '<div class="hint" style="margin-top:8px;">الرصيد المرحّل بعد كل سنة = رصيد السنوات الأسبق + المستحق − المدفوع، والزيادة (دفعات أكثر من المستحق) تُرحَّل كما هي. الفواتير بسنة تاريخ الدخول، والمدفوعات بسنة تاريخ الدفع.</div>';
+            var sel = rows.filter(function (r) { return r.year === selYear; })[0];
+            h += '<div class="hint" style="margin-top:4px;color:var(--rust);font-weight:700;">المتبقي (' + (sel ? fmt2(sel.remaining) : '0.00') + ' ر.س) رصيد متوقع على حجوزات ' + selYear + ' المسجلة، وليس مبلغاً متاحاً للصرف.</div>';
+            el.innerHTML = h;
         }
         function renderAbzTab() {
             var a = abzCalc();
             document.getElementById('abzKpis').innerHTML = [
-                kpi('fa-file-invoice', 'teal', a.inv, 'صافي الفواتير (' + a.n + ' فاتورة) (ر.س)'),
-                kpi('fa-arrow-trend-down', 'rust', a.exp, 'المصروفات التشغيلية (ر.س)'),
-                kpi('fa-calculator', 'blue', a.base, 'أساس العمولة (الفواتير − المصروفات، حد أدنى 0)'),
-                kpi('fa-percent', '', a.due, 'العمولة المستحقة بنسبة ' + state.rate + '%'),
-                kpi('fa-money-check-dollar', 'teal', a.recv, 'المدفوع لأبو زيد في الفترة (ر.س)'),
-                kpi('fa-scale-balanced', a.rest > 0.005 ? 'rust' : 'teal', a.rest, a.rest > 0.005 ? 'المتبقي مستحق لأبو زيد' : 'مسدّد بالكامل (السالب = دفعات زائدة)')
+                kpi('fa-file-invoice', 'teal', fmt2(a.invoices), 'صافي الفواتير سنة ' + a.year + ' (' + a.count + ' فاتورة) (ر.س)', true),
+                kpi('fa-arrow-trend-down', 'rust', fmt2(a.expenses), 'المصروفات التشغيلية سنة ' + a.year + ' (ر.س)', true),
+                kpi('fa-calculator', 'blue', fmt2(a.base), 'أساس العمولة (الفواتير − المصروفات، حد أدنى 0)', true),
+                kpi('fa-percent', '', fmt2(a.due), 'العمولة المستحقة بنسبة ' + state.rate + '%', true),
+                kpi('fa-money-check-dollar', 'teal', fmt2(a.paid), 'المدفوع لأبو زيد سنة ' + a.year + ' (ر.س)', true),
+                kpi('fa-clock-rotate-left', '', fmt2(a.opening), 'الرصيد المرحّل من السنوات السابقة (ر.س)', true),
+                kpi('fa-scale-balanced', a.remaining > 0.005 ? 'rust' : 'teal', fmt2(a.remaining), a.remaining > 0.005 ? 'المتبقي مستحق لأبو زيد (مرحّل + مستحق − مدفوع)' : 'مسدّد بالكامل (السالب = دفعات زائدة)', true)
             ].join('');
+            renderAbzYears(a.year);
             document.getElementById('abzPays').innerHTML = a.zs.length
-                ? '<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>' + a.zs.map(function (z) { return '<tr><td>' + fmtDate(z.date) + '</td><td class="num">' + fmt(z.amount) + '</td><td class="txt">' + esc(z.desc) + '</td></tr>'; }).join('') + '</tbody></table>'
-                : emptyBox('لا توجد دفعات لأبو زيد في هذه الفترة');
+                ? '<table><thead><tr><th>التاريخ</th><th>المبلغ</th><th>البيان</th></tr></thead><tbody>' + a.zs.map(function (z) { return '<tr><td>' + fmtDate(z.date) + '</td><td class="num">' + fmt2(z.amount) + '</td><td class="txt">' + esc(z.desc) + '</td></tr>'; }).join('') + '</tbody></table>'
+                : emptyBox('لا توجد دفعات لأبو زيد في سنة ' + a.year);
         }
 
         // ---------- الحجوزات والإيرادات ----------
@@ -1427,6 +1492,7 @@
         bind('bQ', 'input', function (e) { state.b.q = e.target.value; state.bShown = 100; clearTimeout(bqTimer); bqTimer = setTimeout(render, 150); });
         bind('btnMoreB', 'click', function () { state.bShown += 100; renderBookingDetail(); });
         bind('abzRate', 'input', function (e) { var v = parseFloat(e.target.value); state.rate = isNaN(v) ? 0 : v; render(); });
+        bind('abzYear', 'change', function (e) { var v = parseInt(e.target.value, 10); state.abzYear = isNaN(v) ? new Date().getFullYear() : v; render(); });
         document.getElementById('bDetail').addEventListener('click', function (e) {
             var th = e.target.closest('th.sortable'); if (!th) return; var k = th.dataset.sort;
             if (state.bSortKey === k) state.bSortDir = state.bSortDir === 'asc' ? 'desc' : 'asc'; else { state.bSortKey = k; state.bSortDir = (k === 'inv' || k === 'client' || k === 'prop' || k === 'status') ? 'asc' : 'desc'; }

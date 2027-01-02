@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الإعدادات | منتجع حياله</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    var SUPABASE_URL = 'https://zwuvcblrrrriuylajvba.supabase.co';
+    var SUPABASE_ANON_KEY = 'sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa';
+    var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // ===== [AUTH-PATCH] توجيه طلبات REST بتوكن المستخدم المسجّل بدل مفتاح anon =====
+    // يلزم بعد إغلاق سياسات RLS المفتوحة. لا تحذف هذا الجزء.
+    (function () {
+        var _origFetch = window.fetch.bind(window);
+        window.fetch = async function (input, init) {
+            try {
+                var url = typeof input === 'string' ? input : ((input && input.url) || '');
+                if (url.indexOf(SUPABASE_URL + '/rest/v1/') === 0 && init && init.headers && !(init.headers instanceof Headers)) {
+                    if (init.headers['Authorization'] === 'Bearer ' + SUPABASE_ANON_KEY) {
+                        var sess = (await supabaseClient.auth.getSession()).data.session;
+                        if (sess && sess.access_token) {
+                            var newHeaders = Object.assign({}, init.headers, { 'Authorization': 'Bearer ' + sess.access_token });
+                            init = Object.assign({}, init, { headers: newHeaders });
+                        }
+                    }
+                }
+            } catch (e) { console.warn('[AUTH-PATCH]', e); }
+            return _origFetch(input, init);
+        };
+    })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="app-theme.css?v=13">
+<style>
+    main{max-width:900px;margin:auto;padding:24px}
+    .card{background:#fff;border:1px solid #e6ebf3;border-radius:18px;box-shadow:0 1px 2px #0d3b7a0a;margin-bottom:16px}
+    .card-header{border-bottom:1px solid #eef1f7;padding:16px 20px}
+    .card-header h2{margin:0;font-size:16px;color:#0d3b7a;font-weight:800}
+    .card-body{padding:18px 20px}
+    .row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-bottom:1px dashed #eef1f7}
+    .row:last-child{border-bottom:0}
+    .row .txt{font-weight:700;color:#22232a}
+    .row .sub{font-size:12px;color:#7b7d86;margin-top:4px;font-weight:600}
+    .switch{position:relative;display:inline-block;width:62px;height:34px;flex:0 0 auto}
+    .switch input{opacity:0;width:0;height:0}
+    .slider{position:absolute;inset:0;background:#d8dde7;border-radius:999px;cursor:pointer;transition:.2s}
+    .slider:before{content:"";position:absolute;height:26px;width:26px;right:4px;top:4px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 2px 6px #0002}
+    .switch input:checked + .slider{background:#1d7b6c}
+    .switch input:checked + .slider:before{transform:translateX(-28px)}
+    .state{font-weight:800;font-size:13px}
+    .state.on{color:#1d7b6c}.state.off{color:#a8432a}
+    #msg{min-height:24px;font-weight:700;margin:6px 0 0}
+    #msg.ok{color:#1d7b6c}#msg.err{color:#a8432a}
+    .banner{border-radius:14px;padding:14px 16px;font-size:13px;font-weight:700;line-height:1.9}
+    .banner.bad{background:#fdeee9;color:#a8432a;border:1px solid #f3d3c8}
+    .banner.info{background:#eef4fb;color:#0d3b7a;border:1px solid #d8e6f7}
+    code{background:#f4f6fa;border-radius:6px;padding:2px 6px;font-size:12px}
+</style>
+</head><body><main>
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <h1>الإعدادات</h1>
+    <div class="actions"><button class="btn" id="reload"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+</div>
+
+<div id="banner"></div>
+
+<div class="card" style="margin-top:16px">
+    <div class="card-header"><h2><i class="fas fa-receipt"></i> المستندات والمرفقات</h2></div>
+    <div class="card-body">
+        <div class="row">
+            <div>
+                <div class="txt">السماح بالحفظ من غير مستند</div>
+                <div class="sub">لو مقفول: فاتورة المشتريات ما تتحفظش إلا بمرفق (صورة أو PDF).</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:14px">
+                <span class="state" id="stateTxt">—</span>
+                <label class="switch">
+                    <input type="checkbox" id="allowNoDoc" disabled>
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+        <div id="msg" role="status"></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header"><h2><i class="fas fa-circle-info"></i> ملاحظات</h2></div>
+    <div class="card-body" style="font-size:13px;line-height:2;color:#4b5563">
+        <div>• تغيير هذا الخيار يحتاج صلاحية <strong>مدير</strong> (admin).</div>
+        <div>• المرفقات تُرفع إلى bucket باسم <code>receipts</code> وتُفتح برابط مؤقت صالح ساعة.</div>
+        <div>• فواتير المشتريات تُسجَّل تلقائيًا في المصروفات، فتظهر في تقارير المصروفات والميزانية.</div>
+    </div>
+</div>
+</main>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var tableReady = false;
+
+function setMsg(t, k) { var el = $('msg'); el.textContent = t || ''; el.className = k || ''; }
+
+function paint(value) {
+    var allow = value !== 'false';
+    $('allowNoDoc').checked = allow;
+    $('allowNoDoc').disabled = !tableReady;
+    var st = $('stateTxt');
+    st.textContent = allow ? 'مفعّل' : 'مقفول';
+    st.className = 'state ' + (allow ? 'on' : 'off');
+}
+
+function banner(html, kind) {
+    $('banner').innerHTML = html ? '<div class="banner ' + kind + '">' + html + '</div>' : '';
+}
+
+async function load() {
+    setMsg('');
+    var r = await supabaseClient.from('app_settings').select('key,value').eq('key', 'allow_save_without_receipt').maybeSingle();
+    if (r.error) {
+        tableReady = false;
+        paint('true');
+        banner('جدول الإعدادات <code>app_settings</code> غير موجود بعد. طبّق ملف <code>sql/09_vouchers_purchases.sql</code> من محرر SQL في Supabase ثم اضغط «تحديث». حتى ذلك الحين يُسمح بالحفظ بدون مستند، وصفحة المشتريات تعمل بدون قاعدة المنع.', 'bad');
+        return;
+    }
+    tableReady = true;
+    banner('');
+    paint(r.data ? r.data.value : 'true');
+}
+
+async function save() {
+    if (!tableReady) { setMsg('طبّق ملف SQL أولًا.', 'err'); return; }
+    var value = $('allowNoDoc').checked ? 'true' : 'false';
+    $('allowNoDoc').disabled = true;
+    setMsg('جاري الحفظ...');
+    var r = await supabaseClient.from('app_settings').upsert({
+        key: 'allow_save_without_receipt',
+        value: value,
+        updated_at: new Date().toISOString()
+    });
+    if (r.error) {
+        setMsg('تعذّر الحفظ: ' + r.error.message + ' (التعديل يحتاج صلاحية مدير)', 'err');
+        $('allowNoDoc').disabled = false;
+        await load();
+        return;
+    }
+    paint(value);
+    setMsg(value === 'false' ? 'تم القفل: لن تُحفظ فاتورة مشتريات بدون مستند.' : 'تم السماح بالحفظ بدون مستند.', 'ok');
+}
+
+$('allowNoDoc').onchange = save;
+$('reload').onclick = load;
+
+(async function init() {
+    var s = (await supabaseClient.auth.getSession()).data.session;
+    if (!s) { location.replace('login.html'); return; }
+    await load();
+})();
+</script>
+<script src="pwa.js"></script><script src="app-shell.js?v=11"></script>
+</body></html>

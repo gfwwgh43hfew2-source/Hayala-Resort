@@ -9,6 +9,7 @@
     ============================================================ -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
     </script>
+    <script src="abuzaid-calc.js?v=1"></script>
     <script>
         /**
          * ============================================================
@@ -1219,14 +1220,14 @@
             <!-- ===== FILTERS ===== -->
             <div class="filters-grid">
                 <div class="filter-item">
-                    <label for="month">الشهر</label>
+                    <label for="month">الشهر (لعرض التفاصيل)</label>
                     <select id="month" onchange="loadDashboard()">
                         <!-- سيتم تعبئتها بواسطة JavaScript -->
                     </select>
                 </div>
                 <div class="filter-item">
                     <label for="year">السنة</label>
-                    <input id="year" type="number" min="2020" max="2100" value="2026" onchange="loadDashboard()" />
+                    <input id="year" type="number" min="2020" max="2100" value="" onchange="loadDashboard()" />
                 </div>
                 <div class="filter-item">
                     <label for="commissionRate">نسبة العمولة (%)</label>
@@ -1246,6 +1247,20 @@
                 </div>
             </div>
 
+            <!-- ===== CARD - العمولة بالسنوات مع ترحيل الرصيد ===== -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>
+                        <i class="fas fa-table"></i>
+                        العمولة بالسنوات مع ترحيل الرصيد
+                    </h2>
+                </div>
+                <div class="card-body">
+                    <div id="yearsContainer">
+                        <!-- سيتم تعبئتها بواسطة JavaScript -->
+                    </div>
+                </div>
+            </div>
             <!-- ===== CARD - سجل المبالغ الواصلة ===== -->
             <div class="card">
                 <div class="card-header">
@@ -1253,6 +1268,7 @@
                         <i class="fas fa-list"></i>
                         سجل المبالغ الواصلة لأبو زيد
                         <span class="badge" id="paymentsCount">0</span>
+                        <span class="badge" id="paymentsPeriodLabel"></span>
                     </h2>
                     <div>
                         <input type="text" id="searchInput" placeholder="🔍 بحث..." class="form-control" style="width:180px;padding:6px 12px;font-size:0.7rem;" oninput="filterPayments()">
@@ -1272,6 +1288,7 @@
                         <i class="fas fa-file-invoice"></i>
                         تفاصيل الفواتير والمصروفات التشغيلية
                         <span class="badge" id="detailsCount">0</span>
+                        <span class="badge" id="detailsPeriodLabel"></span>
                     </h2>
                 </div>
                 <div class="card-body">
@@ -1282,7 +1299,7 @@
             </div>
 
             <div class="table-note">
-                يتم حساب العمولة: (إجمالي الفواتير - المصروفات التشغيلية) × نسبة العمولة
+                يتم حساب العمولة: (إجمالي الفواتير - المصروفات التشغيلية) × نسبة العمولة، ثم يُضاف الرصيد المرحّل من السنوات السابقة ويُخصم المدفوع في السنة. الفواتير بسنة تاريخ الدخول (check_in) والمدفوعات بسنة تاريخ الدفع (payment_date).
             </div>
 
         </div>
@@ -1512,33 +1529,149 @@
          * دوال مساعدة
          * ============================================================
          */
+        function pad2(n) {
+            return (n < 10 ? '0' : '') + n;
+        }
+
+        function latestDataYear() {
+            var years = [];
+            if (window.AbuZaidCalc) {
+                years = AbuZaidCalc.yearsOf(abuData(0));
+            }
+            if (years.length) return years[years.length - 1];
+            return new Date().getFullYear();
+        }
+
+        /**
+         * الفترة المختارة: سنة كاملة عند اختيار "كل الشهور"، أو شهر واحد.
+         * المفاتيح النصية startKey/endKey تُقارن مع تاريخ 'YYYY-MM-DD' كما هو من قاعدة البيانات
+         * لتجنّب إزاحة المنطقة الزمنية.
+         */
         function getSelectedPeriod() {
             var month = Number(document.getElementById('month').value);
-            var year = Number(document.getElementById('year').value);
+            var yearInput = document.getElementById('year');
+            var year = Number(yearInput.value);
 
-            if (month === ALL_MONTHS_VALUE) {
-                var start = new Date(2020, 0, 1);
-                var end = new Date(2030, 11, 31);
-                return { month: month, year: year, start: start, end: end, isAllMonths: true };
+            if (!year || year < 2000) {
+                year = latestDataYear();
+                yearInput.value = year;
             }
 
-            var start = new Date(year, month, 1);
-            var end = new Date(year, month + 1, 1);
-            return { month: month, year: year, start: start, end: end, isAllMonths: false };
+            var isAllMonths = (month === ALL_MONTHS_VALUE);
+            var startMonth = isAllMonths ? 0 : month;
+            var endYear, endMonth;
+            if (isAllMonths) {
+                endYear = year + 1;
+                endMonth = 0;
+            } else if (startMonth === 11) {
+                endYear = year + 1;
+                endMonth = 0;
+            } else {
+                endYear = year;
+                endMonth = startMonth + 1;
+            }
+
+            return {
+                month: month,
+                year: year,
+                isAllMonths: isAllMonths,
+                startKey: year + '-' + pad2(startMonth + 1) + '-01',
+                endKey: endYear + '-' + pad2(endMonth + 1) + '-01',
+                start: new Date(year, startMonth, 1),
+                end: new Date(endYear, endMonth, 1)
+            };
         }
 
         function isWithinSelectedMonth(dateStr, period) {
             if (!dateStr) return false;
-            var date = new Date(dateStr);
-            return date >= period.start && date < period.end;
+            var key = String(dateStr).substring(0, 10);
+            return key >= period.startKey && key < period.endKey;
         }
 
         function sum(values) {
             return values.reduce(function(total, value) { return total + Number(value || 0); }, 0);
         }
 
+        /**
+         * ============================================================
+         * بيانات العمولة بالسنوات (abuzaid-calc.js)
+         * ============================================================
+         */
+        function abuData(ratePercent) {
+            return {
+                ratePercent: ratePercent,
+                bookings: allBookings.map(function(b) {
+                    return { date: b.check_in, total: b.total, discount: b.discount };
+                }),
+                expenses: allExpenses.map(function(e) {
+                    return { date: e.date, amount: (e.total || e.amount || 0) };
+                }),
+                payments: allPayments.map(function(p) {
+                    return { date: p.payment_date, amount: p.amount };
+                })
+            };
+        }
+
+        function abuStats(period, ratePercent) {
+            // العمولة تُحتسب بالسنوات دائمًا؛ الشهر يخصّ صفوف التفاصيل فقط
+            var year = Number(period.year) || new Date().getFullYear();
+            return AbuZaidCalc.yearStats(year, abuData(ratePercent));
+        }
+
+        /**
+         * جدول العمولة بالسنوات مع ترحيل الرصيد
+         */
+        function renderYearTable(ratePercent) {
+            var container = document.getElementById('yearsContainer');
+            if (!container) return;
+            if (!window.AbuZaidCalc) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>ملف حساب العمولة السنوي لم يُحمَّل</p></div>';
+                return;
+            }
+            var period = getSelectedPeriod();
+            var rows = AbuZaidCalc.yearTable(abuData(ratePercent), [period.year]);
+            if (!rows.length) {
+                container.innerHTML = '<div class="empty-state"><i class="fas fa-table"></i><p>لا توجد بيانات</p></div>';
+                return;
+            }
+            var html = '<table><thead><tr>' +
+                '<th>السنة</th><th>صافي الفواتير</th><th>المصروفات</th><th>أساس العمولة</th>' +
+                '<th>العمولة المستحقة</th><th>المدفوع</th><th>رصيد السنة</th><th>الرصيد المرحّل (تراكمي)</th>' +
+                '</tr></thead><tbody>';
+            rows.forEach(function(r) {
+                var isSel = (r.year === period.year);
+                var rowStyle = isSel ? ' style="background:var(--surface-muted);font-weight:700;"' : '';
+                html += '<tr' + rowStyle + '>' +
+                    '<td>' + r.year + (isSel ? ' &#9664;' : '') + '</td>' +
+                    '<td>' + formatMoney2(r.invoices) + '</td>' +
+                    '<td>' + formatMoney2(r.expenses) + '</td>' +
+                    '<td>' + formatMoney2(r.base) + '</td>' +
+                    '<td>' + formatMoney2(r.due) + '</td>' +
+                    '<td>' + formatMoney2(r.paid) + '</td>' +
+                    '<td>' + formatMoney2(r.balance) + '</td>' +
+                    '<td>' + formatMoney2(r.remaining) + '</td>' +
+                    '</tr>';
+            });
+            html += '</tbody></table>';
+            html += '<div class="table-note">الرصيد المرحّل بعد كل سنة = رصيد السنوات الأسبق + مستحق السنة − مدفوع السنة، وينتقل تلقائياً للسنة التالية، والزيادة (دفعات أكثر من المستحق) تُرحَّل كما هي. الفواتير محسوبة بسنة <b>تاريخ الدخول</b>، والمدفوعات بسنة <b>تاريخ الدفع</b>.</div>';
+            var selectedRow = rows.filter(function(r) { return r.year === period.year; })[0];
+            var selRemaining = selectedRow ? selectedRow.remaining : 0;
+            if (selRemaining > 0.005) {
+                html += '<div class="table-note" style="color:var(--rust);font-weight:700;">المتبقي (' + formatMoney2(selRemaining) + ') رصيد متوقع على حجوزات ' + period.year + ' المسجلة، وليس مبلغاً متاحاً للصرف.</div>';
+            } else if (selRemaining < -0.005) {
+                html += '<div class="table-note" style="color:var(--teal);font-weight:700;">الزيادة (' + formatMoney2(Math.abs(selRemaining)) + ') مدفوعة لأبو زيد أكثر من المستحق، وتُخصم من مستحقات السنوات التالية.</div>';
+            }
+            container.innerHTML = html;
+        }
+
+
         function formatCurrency(value) {
             return new Intl.NumberFormat("ar-SA", { maximumFractionDigits: 0 }).format(value) + " ر.س";
+        }
+
+        // كشف العمولة يُعرض بمنزلتين عشريتين لأن الفروق هللات
+        function formatMoney2(value) {
+            return new Intl.NumberFormat("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value) || 0) + " ر.س";
         }
 
         function formatDate(dateStr) {
@@ -1591,7 +1724,7 @@
             try {
                 // 1. جلب الحجوزات (الفواتير)
                 try {
-                    var bookingsResponse = await fetch(SUPABASE_URL + '/rest/v1/bookings?select=invoice_date,total,discount', {
+                    var bookingsResponse = await fetch(SUPABASE_URL + '/rest/v1/bookings?select=invoice_date,check_in,total,discount', {
                         headers: {
                             'apikey': SUPABASE_ANON_KEY,
                             'Authorization': 'Bearer ' + SUPABASE_ANON_KEY
@@ -1677,11 +1810,10 @@
         function renderDashboard() {
             var period = getSelectedPeriod();
             var ratePercent = Number(document.getElementById('commissionRate').value || 0);
-            var rate = ratePercent / 100;
 
             // فلترة الفواتير حسب الفترة المحددة
             var monthlyBookings = allBookings.filter(function(item) {
-                return isWithinSelectedMonth(item.invoice_date, period);
+                return isWithinSelectedMonth(item.check_in, period);
             });
 
             // فلترة المصروفات حسب الفترة المحددة
@@ -1694,21 +1826,25 @@
                 return isWithinSelectedMonth(item.payment_date, period);
             });
 
-            // حساب المؤشرات
-            var totalInvoices = sum(monthlyBookings.map(function(item) { 
-                return parseFloat(item.total || 0) - parseFloat(item.discount || 0); 
-            }));
-            var operatingExpenses = sum(monthlyExpenses.map(function(item) { return parseFloat(item.total || item.amount || 0); }));
-            var commissionBase = Math.max(0, totalInvoices - operatingExpenses);
-            var commissionDue = commissionBase * rate;
-            var receivedAmount = sum(monthlyPayments.map(function(item) { return parseFloat(item.amount || 0); }));
-            var remainingAmount = commissionDue - receivedAmount;
+            // المؤشرات: بالسنوات مع ترحيل الرصيد من السنوات الأسبق
+            var stats = abuStats(period, ratePercent);
+            var totalInvoices = stats.invoices;
+            var operatingExpenses = stats.expenses;
+            var commissionBase = stats.base;
+            var commissionDue = stats.due;
+            var receivedAmount = stats.paid;
+            var openingBalance = stats.opening;
+            var remainingAmount = stats.remaining;
             var accountStatus = remainingAmount <= 0 ? "مسدد بالكامل" : "متبقي مستحق";
             var statusClass = remainingAmount <= 0 ? "status-paid" : "status-due";
 
             // عرض الفترة
-            var periodText = period.isAllMonths ? "كل الفترات" : months[period.month + 1] + ' ' + period.year;
+            var periodText = period.isAllMonths ? ('سنة ' + period.year) : (months[period.month + 1] + ' ' + period.year);
             document.getElementById('monthStart').value = periodText;
+            var payLabel = document.getElementById('paymentsPeriodLabel');
+            var detLabel = document.getElementById('detailsPeriodLabel');
+            if (payLabel) payLabel.textContent = periodText;
+            if (detLabel) detLabel.textContent = periodText;
 
             // KPI Cards
             var kpiContainer = document.getElementById('kpiContainer');
@@ -1716,33 +1852,38 @@
                 <div class="kpi-grid">
                     <div class="kpi-card">
                         <span class="icon">💰</span>
-                        <div class="number">${formatCurrency(totalInvoices)}</div>
-                        <div class="label">إجمالي الفواتير</div>
+                        <div class="number">${formatMoney2(totalInvoices)}</div>
+                        <div class="label">إجمالي الفواتير — سنة ${period.year}</div>
                     </div>
                     <div class="kpi-card">
                         <span class="icon">📊</span>
-                        <div class="number">${formatCurrency(operatingExpenses)}</div>
-                        <div class="label">المصروفات التشغيلية</div>
+                        <div class="number">${formatMoney2(operatingExpenses)}</div>
+                        <div class="label">المصروفات التشغيلية — سنة ${period.year}</div>
                     </div>
                     <div class="kpi-card">
                         <span class="icon">📈</span>
-                        <div class="number">${formatCurrency(commissionBase)}</div>
-                        <div class="label">صافي أساس العمولة</div>
+                        <div class="number">${formatMoney2(commissionBase)}</div>
+                        <div class="label">صافي أساس العمولة — سنة ${period.year}</div>
                     </div>
                     <div class="kpi-card">
                         <span class="icon">🤝</span>
-                        <div class="number">${formatCurrency(commissionDue)}</div>
-                        <div class="label">العمولة المستحقة</div>
+                        <div class="number">${formatMoney2(commissionDue)}</div>
+                        <div class="label">العمولة المستحقة — سنة ${period.year}</div>
                     </div>
                     <div class="kpi-card">
                         <span class="icon">💳</span>
-                        <div class="number">${formatCurrency(receivedAmount)}</div>
-                        <div class="label">المبالغ الواصلة</div>
+                        <div class="number">${formatMoney2(receivedAmount)}</div>
+                        <div class="label">المدفوع — سنة ${period.year}</div>
+                    </div>
+                    <div class="kpi-card">
+                        <span class="icon">↩️</span>
+                        <div class="number">${formatMoney2(openingBalance)}</div>
+                        <div class="label">الرصيد المرحّل من السنوات السابقة</div>
                     </div>
                     <div class="kpi-card ${statusClass}">
                         <span class="icon">${remainingAmount <= 0 ? '✅' : '⏳'}</span>
-                        <div class="number">${formatCurrency(remainingAmount)}</div>
-                        <div class="label">المتبقي</div>
+                        <div class="number">${formatMoney2(remainingAmount)}</div>
+                        <div class="label">المتبقي (مرحّل + مستحق − مدفوع)</div>
                     </div>
                     <div class="kpi-card ${statusClass}">
                         <span class="icon">📌</span>
@@ -1762,6 +1903,9 @@
 
             // عرض التفاصيل
             renderDetails(monthlyBookings, monthlyExpenses);
+
+            // جدول السنوات مع ترحيل الرصيد
+            renderYearTable(ratePercent);
         }
 
         /**
@@ -1849,7 +1993,7 @@
                 var net = parseFloat(item.total || 0) - parseFloat(item.discount || 0);
                 rows.push({
                     type: 'فاتورة',
-                    date: item.invoice_date,
+                    date: item.check_in || item.invoice_date,
                     description: 'فاتورة حجز',
                     category: 'صافي الإيراد',
                     amount: net
@@ -2192,77 +2336,8 @@
          * ============================================================
          */
         function calculateKPIs() {
-            var period = getSelectedPeriod();
-            var ratePercent = Number(document.getElementById('commissionRate').value || 0);
-            var rate = ratePercent / 100;
-
-            var monthlyBookings = allBookings.filter(function(item) {
-                return isWithinSelectedMonth(item.invoice_date, period);
-            });
-
-            var monthlyExpenses = allExpenses.filter(function(item) {
-                return isWithinSelectedMonth(item.date, period);
-            });
-
-            var totalInvoices = sum(monthlyBookings.map(function(item) { 
-                return parseFloat(item.total || 0) - parseFloat(item.discount || 0); 
-            }));
-            var operatingExpenses = sum(monthlyExpenses.map(function(item) { return parseFloat(item.total || item.amount || 0); }));
-            var commissionBase = Math.max(0, totalInvoices - operatingExpenses);
-            var commissionDue = commissionBase * rate;
-            var receivedAmount = sum(monthlyPayments.map(function(item) { return parseFloat(item.amount || 0); }));
-            var remainingAmount = commissionDue - receivedAmount;
-            var accountStatus = remainingAmount <= 0 ? "مسدد بالكامل" : "متبقي مستحق";
-            var statusClass = remainingAmount <= 0 ? "status-paid" : "status-due";
-
-            var periodText = period.isAllMonths ? "كل الفترات" : months[period.month + 1] + ' ' + period.year;
-            document.getElementById('monthStart').value = periodText;
-
-            var kpiContainer = document.getElementById('kpiContainer');
-            kpiContainer.innerHTML = `
-                <div class="kpi-grid">
-                    <div class="kpi-card">
-                        <span class="icon">💰</span>
-                        <div class="number">${formatCurrency(totalInvoices)}</div>
-                        <div class="label">إجمالي الفواتير</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">📊</span>
-                        <div class="number">${formatCurrency(operatingExpenses)}</div>
-                        <div class="label">المصروفات التشغيلية</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">📈</span>
-                        <div class="number">${formatCurrency(commissionBase)}</div>
-                        <div class="label">صافي أساس العمولة</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">🤝</span>
-                        <div class="number">${formatCurrency(commissionDue)}</div>
-                        <div class="label">العمولة المستحقة</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">💳</span>
-                        <div class="number">${formatCurrency(receivedAmount)}</div>
-                        <div class="label">المبالغ الواصلة</div>
-                    </div>
-                    <div class="kpi-card ${statusClass}">
-                        <span class="icon">${remainingAmount <= 0 ? '✅' : '⏳'}</span>
-                        <div class="number">${formatCurrency(remainingAmount)}</div>
-                        <div class="label">المتبقي</div>
-                    </div>
-                    <div class="kpi-card ${statusClass}">
-                        <span class="icon">📌</span>
-                        <div class="number" style="font-size:1.1rem;">${accountStatus}</div>
-                        <div class="label">حالة الحساب</div>
-                    </div>
-                    <div class="kpi-card">
-                        <span class="icon">⚙️</span>
-                        <div class="number">${ratePercent.toFixed(1)}%</div>
-                        <div class="label">نسبة العمولة</div>
-                    </div>
-                </div>
-            `;
+            // الحساب والعرض في مكان واحد حتى تبقى البطاقات وجدول السنوات متوافقين
+            renderDashboard();
         }
 
         /**

@@ -5,10 +5,10 @@
     ['', '', [['index','table-cells-large','لوحة التحكم']]],
     ['الحجوزات','calendar-days',[['add-invoice','فاتورة جديدة'],['bookings','سجل الحجوزات'],['future','الحجوزات المستقبلية'],['reports-bookings','فلترة الحجوزات'],['website-requests','طلبات الموقع'],['properties','العقارات']]],
     ['العملاء','users',[['clients','العملاء'],['client-accounts','حسابات العملاء'],['client-payments','دفعات العملاء']]],
-    ['المالية','wallet',[['expenses','المصاريف'],['payroll','رواتب العمال'],['bank-accounts','الحسابات البنكية'],['abuzeid','عمولة أبو زيد']]],
+    ['المالية','wallet',[['expenses','المصاريف'],['purchases','فواتير المشتريات'],['payroll','رواتب العمال'],['bank-accounts','الحسابات البنكية'],['abuzeid','عمولة أبو زيد']]],
     ['المحاسبة','book',[['assets','الأصول'],['balance-sheet','الميزانية'],['period-closing','إقفال الفترات']]],
     ['التقارير','chart-line',[['annual-report','التقرير السنوي'],['reports-detailed','التقرير الكامل'],['reports-financial','التقارير المالية'],['analytics','تحليلات']]],
-    ['', '', [['users','user-shield','إدارة المستخدمين']]]];
+    ['', '', [['users','user-shield','إدارة المستخدمين'],['settings','gear','الإعدادات']]]];
   var title = 'منتجع حياله';
   function link(href, text, icon) { if (href === page) title = text; return '<a href="' + href + '.html"' + (href === page ? ' class="on"' : '') + '>' + (icon ? '<i class="fas fa-' + icon + '"></i>' : '') + text + '</a>'; }
   var menu = groups.map(function (g) {
