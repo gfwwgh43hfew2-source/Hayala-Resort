@@ -64,4 +64,4 @@ $('pay').onclick=async function(){
 $('tbl').onclick=async function(ev){var b=ev.target;if(!b.dataset.stop)return;if(b.textContent==='إيقاف'){b.textContent='تأكيد الإيقاف';return}
  var r=await db.from('employees').update({end_month:today.slice(0,8)+'01'}).eq('id',b.dataset.stop);if(r.error)$('msg').textContent=r.error.message;else load()};
 (async function(){var s=(await db.auth.getSession()).data.session;if(!s)return location.replace('login.html');$('pd').value=today;$('em').value=today.slice(0,7);load()})();
-</script><script src="pwa.js"></script><script src="app-shell.js?v=11"></script></body></html>
+</script><script src="pwa.js"></script><script src="app-shell.js?v=12"></script></body></html>

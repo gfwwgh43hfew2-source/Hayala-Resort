@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>المستندات | منتجع حياله</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+    var SUPABASE_URL = 'https://zwuvcblrrrriuylajvba.supabase.co';
+    var SUPABASE_ANON_KEY = 'sb_publishable_YFqwTEs-W_kprUgt4bgpCQ_tf5vVeFa';
+    var supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    // ===== [AUTH-PATCH] توجيه طلبات REST بتوكن المستخدم المسجّل بدل مفتاح anon =====
+    // يلزم بعد إغلاق سياسات RLS المفتوحة. لا تحذف هذا الجزء.
+    (function () {
+        var _origFetch = window.fetch.bind(window);
+        window.fetch = async function (input, init) {
+            try {
+                var url = typeof input === 'string' ? input : ((input && input.url) || '');
+                if (url.indexOf(SUPABASE_URL + '/rest/v1/') === 0 && init && init.headers && !(init.headers instanceof Headers)) {
+                    if (init.headers['Authorization'] === 'Bearer ' + SUPABASE_ANON_KEY) {
+                        var sess = (await supabaseClient.auth.getSession()).data.session;
+                        if (sess && sess.access_token) {
+                            var newHeaders = Object.assign({}, init.headers, { 'Authorization': 'Bearer ' + sess.access_token });
+                            init = Object.assign({}, init, { headers: newHeaders });
+                        }
+                    }
+                }
+            } catch (e) { console.warn('[AUTH-PATCH]', e); }
+            return _origFetch(input, init);
+        };
+    })();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="app-theme.css?v=13">
+<style>
+    main{max-width:1240px;margin:auto;padding:24px}
+    .form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
+    .form-grid label{display:grid;gap:6px;font-size:13px;font-weight:700;color:#5c6472}
+    .form-grid input,.form-grid select{height:42px;border:1px solid #dcdce0;border-radius:11px;padding:0 12px;background:#fff;font:inherit}
+    .form-grid input[type=file]{height:auto;padding:9px 12px;font-size:12px}
+    .wide{grid-column:1/-1}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0}
+    .kpi{background:#fff;border:1px solid #e6ebf3;border-radius:16px;padding:14px 16px;box-shadow:0 1px 2px #0d3b7a0a}
+    .kpi .t{font-size:12px;color:#7b7d86;font-weight:700}
+    .kpi .v{font-size:22px;font-weight:800;color:#0d3b7a;margin-top:4px}
+    table{width:100%;border-collapse:collapse}
+    th,td{padding:11px 12px;border-bottom:1px solid #eef1f7;text-align:right;font-size:13px}
+    th{background:#fafafb;color:#7b7d86;font-size:12px}
+    .btn{height:38px;border-radius:10px;border:1px solid #e9e9ec;background:#fff;padding:0 14px;font:700 13px Cairo,sans-serif;cursor:pointer}
+    .btn.main{background:#1479c9;border-color:#1479c9;color:#fff}
+    .btn.warn{color:#a8432a;border-color:#f0d6cd}
+    .btn.sm{height:32px;padding:0 10px;font-size:12px}
+    #msg{min-height:24px;font-weight:700;margin:8px 0}
+    #msg.ok{color:#1d7b6c}#msg.err{color:#a8432a}#msg.note{color:#7b5a00}
+    .chip{display:inline-flex;align-items:center;gap:6px;background:#eef4fb;color:#0d3b7a;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700}
+    .chip.no{background:#fdeee9;color:#a8432a}
+    .filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+    .empty{padding:26px;text-align:center;color:#7b7d86}
+    @media print{.form-grid,.filters,.btn,#msg{display:none!important}}
+</style>
+<style>
+#docs table{width:100%}
+main .card-body{padding:18px}
+#viewer{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;z-index:9999;padding:24px}
+#viewer.show{display:flex;flex-direction:column;gap:10px}
+#viewer .bar2{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#fff;font-weight:800}
+#viewer .stage{flex:1;background:#fff;border-radius:12px;overflow:auto;display:flex;align-items:center;justify-content:center}
+#viewer img{max-width:100%;max-height:100%}
+#viewer iframe{width:100%;height:100%;border:0}
+</style></head><body><main>
+<div class="page-header" style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+    <h1>المستندات</h1>
+    <div class="actions"><button class="btn" id="refresh"><i class="fas fa-sync-alt"></i> تحديث</button></div>
+</div>
+<div class="card"><div class="card-body">
+    <div id="msg" role="status"></div>
+    <div class="form-grid">
+        <label>الشهر<input type="month" id="fMonth"></label>
+        <label>القسم<select id="fCat"><option value="">كل الأقسام</option></select></label>
+        <label>بحث<input type="search" id="fQ" placeholder="البيان أو اسم الملف"></label>
+    </div>
+    <div id="count" style="margin:10px 0;font-weight:800"></div>
+    <div id="docs" style="overflow-x:auto"></div>
+</div></div>
+</main>
+<div id="viewer">
+    <div class="bar2"><span id="vTitle"></span><span><button class="btn" id="vDown"><i class="fas fa-download"></i> تنزيل</button> <button class="btn" id="vClose"><i class="fas fa-times"></i> إغلاق</button></span></div>
+    <div class="stage" id="stage"></div>
+</div>
+<script>
+var $ = function (id) { return document.getElementById(id); };
+var rows = [], current = null;
+function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function money(n) { return (parseFloat(n) || 0).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+
+async function load() {
+    $('msg').textContent = 'جاري التحميل...';
+    var e = await supabaseClient.from('expenses').select('*').not('receipt_path', 'is', null);
+    var p = await supabaseClient.from('purchase_invoices').select('*').not('receipt_path', 'is', null);
+    if (e.error) { $('msg').textContent = 'تعذّر التحميل: ' + e.error.message; return; }
+    var seen = {};
+    rows = (e.data || []).filter(function (x) { return x.receipt_path; }).map(function (x) {
+        seen[x.id] = true;
+        return { date: x.date || '', cat: x.category || '', text: x.description || '', amount: x.total, path: x.receipt_path, name: x.receipt_name || x.receipt_path.split('/').pop() };
+    });
+    (p.data || []).forEach(function (x) {
+        if (x.receipt_path && !seen[x.expense_id]) rows.push({ date: x.invoice_date || '', cat: x.category || '', text: x.supplier || '', amount: x.total_amount, path: x.receipt_path, name: x.receipt_name || x.receipt_path.split('/').pop() });
+    });
+    rows.sort(function (a, b) { return b.date.localeCompare(a.date); });
+    var cats = rows.map(function (x) { return x.cat; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; });
+    $('fCat').innerHTML = '<option value="">كل الأقسام</option>' + cats.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    $('msg').textContent = '';
+    render();
+}
+
+function render() {
+    var m = $('fMonth').value, c = $('fCat').value, q = $('fQ').value.trim().toLowerCase();
+    var list = rows.map(function (x, i) { return { x: x, i: i }; }).filter(function (r) {
+        return (!m || r.x.date.slice(0, 7) === m) && (!c || r.x.cat === c) && (!q || (r.x.text + ' ' + r.x.name).toLowerCase().indexOf(q) > -1);
+    });
+    $('count').textContent = 'عدد المستندات: ' + list.length;
+    $('docs').innerHTML = !list.length ? '<p>لا توجد مستندات مرفوعة. ارفع المستند من صفحة المصاريف.</p>' :
+        '<table><thead><tr><th>التاريخ</th><th>القسم</th><th>البيان</th><th>المبلغ</th><th>الملف</th><th></th></tr></thead><tbody>' +
+        list.map(function (r) {
+            return '<tr><td>' + esc(r.x.date) + '</td><td>' + esc(r.x.cat) + '</td><td>' + esc(r.x.text) + '</td><td>' + money(r.x.amount) + '</td><td>' + esc(r.x.name) + '</td>' +
+                '<td><button class="btn sm" data-i="' + r.i + '"><i class="fas fa-eye"></i> عرض</button></td></tr>';
+        }).join('') + '</tbody></table>';
+}
+
+async function view(i) {
+    current = rows[i];
+    var r = await supabaseClient.storage.from('receipts').createSignedUrl(current.path, 3600);
+    if (r.error) { $('msg').textContent = 'تعذّر فتح المستند: ' + r.error.message; return; }
+    var url = r.data.signedUrl, ext = current.path.split('.').pop().toLowerCase();
+    $('vTitle').textContent = current.text + ' — ' + current.date;
+    $('stage').innerHTML = ext === 'pdf' ? '<iframe src="' + esc(url) + '"></iframe>' :
+        ext === 'heic' ? '<p>صيغة HEIC لا تُعرض في المتصفح، استخدم زر التنزيل.</p>' : '<img src="' + esc(url) + '" alt="">';
+    $('viewer').classList.add('show');
+}
+function closeViewer() { $('viewer').classList.remove('show'); $('stage').innerHTML = ''; }
+
+$('docs').onclick = function (ev) { var b = ev.target.closest('button[data-i]'); if (b) view(+b.dataset.i); };
+$('vClose').onclick = closeViewer;
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeViewer(); });
+$('vDown').onclick = async function () {
+    var r = await supabaseClient.storage.from('receipts').createSignedUrl(current.path, 60, { download: current.name });
+    if (!r.error) location.href = r.data.signedUrl;
+};
+$('refresh').onclick = load;
+$('fMonth').onchange = $('fCat').onchange = $('fQ').oninput = render;
+
+(async function () {
+    var s = (await supabaseClient.auth.getSession()).data.session;
+    if (!s) { location.replace('login.html'); return; }
+    await load();
+})();
+</script>
+<script src="pwa.js"></script><script src="app-shell.js?v=12"></script>
+</body></html>
