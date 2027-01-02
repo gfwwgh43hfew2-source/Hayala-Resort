@@ -3515,5 +3515,12 @@
 /* حركة دخول اللوجو: أول فتح للوحة التحكم في كل جلسة */
 (function(){var k='hayala_intro';try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1')}catch(e){}document.body.classList.add('intro')})();
 </script>
+<script>
+/* قائمة السنة تتنقل للشريط العلوي لأن الـ hero مخفي في app-theme.css */
+window.addEventListener('DOMContentLoaded', function () {
+    var label = document.querySelector('label.dash-year'), top = document.getElementById('top');
+    if (label && top) top.insertBefore(label, top.querySelector('a.cta'));
+});
+</script>
 </body>
 </html>
